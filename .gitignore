@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.audit/
+.claude/
+.env*
+*.local.*
+.DS_Store
+mods/*/config.json
+mods/*/avatars/
+*.sqlite*
+*.log

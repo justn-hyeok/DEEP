@@ -1,0 +1,34 @@
+const assert = require("node:assert/strict");
+const { widthMemory } = require("./width.js");
+const saved=new Map(), timers=new Set(), changes=[];
+const cx={timer:{after(_,fn){timers.add(fn);return {cancel(){timers.delete(fn)}}}}};
+const left={id:'work-main'}, dock={id:'hb-control',size:{weight:.7}};
+const body={children:[left,dock]}, a={folder:"/a"}, b={folder:"/b"}, remote={folder:"/a",machine:"home"};
+const start=()=>widthMemory(k=>saved.get(k),(k,v)=>saved.set(k,v),(cmd,args)=>{
+ assert.equal(cmd,"layout.resize");
+ assert.equal(args.id,dock.id);
+ changes.push(args.weight);
+ dock.size={weight:args.weight};
+});
+let apply=start();
+const show=s=>apply(s,body,dock,cx);
+show(a);
+for(const weight of [.5,.4,.3]) {dock.size.weight=weight;show(a)}
+assert.equal(timers.size,1);
+show(b);
+assert.equal(timers.size,0);
+assert.equal(dock.size.weight,.7);
+dock.size.weight=.9; show(b);
+for(const fn of [...timers])fn();
+show(null); show(a);
+assert.equal(dock.size.weight,.3);
+show(remote);
+assert.equal(dock.size.weight,.7);
+left.size={weight:2}; show(b);
+assert.equal(dock.size.weight,1.8);
+show(b);show(b);
+assert.equal(changes.length,4);
+apply=start(); show(a);
+assert.equal(dock.size.weight,.6);
+assert.equal(saved.size,2);
+console.log('width restore OK');

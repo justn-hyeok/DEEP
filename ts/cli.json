@@ -1,0 +1,1649 @@
+{
+  "help": "usage: deep [-h] [--json] <command> ...\n\nD.E.E.P. · Herdr 에이전트 관제\n\npositional arguments:\n  <command>\n    bot         create, edit, show, list, rename, start, stop, restart,\n                inspect and remove bots\n    chat        extra chats (sessions) of a bot\n    send        send a message to a bot or worker\n    check       print new messages and mark them read\n    inbox       list a bot's recent messages\n    thread      show a message and every reply linked to it, oldest first\n    reply       answer a message\n    repair      move broken lines of _gates.jsonl, _tasks.jsonl and inboxes to\n                <file>.broken\n    hook        Claude Code hook entry points (prompt, status line); always\n                exit 0\n    gate        decisions waiting on the user (Orca 'Needs you')\n    needs-you   open decisions and unanswered questions to inbox bots,\n                numbered oldest first\n    answer      answer item <n> of deep needs-you: a gate's choice, or reply\n                text to a question\n    dismiss     drop item <n> of deep needs-you: cancels a gate, marks a\n                question dismissed\n    worker-start\n                start a coding agent in <repo>/.claude/worktrees/<name> on a\n                new branch <name> (max 2 live per bot; _config.json\n                max_workers_per_bot)\n    worker-list\n                list workers\n    worker-read\n                print a worker's screen\n    worker-stop\n                stop a worker\n    task        shared task list\n    automations\n                scheduled or event-triggered prompts and commands, run by deep\n                daemon (Asia/Seoul time)\n    daemon      the one loop that runs automations and delivers waiting\n                messages, in a kept hc terminal hb-daemon\n    ui-batch    read sidebar data in one call (--json)\n    talk        open a local conversation for a bot or resume one by UUID\n    session     independent local conversations and inboxes\n    board       read the D.E.E.P. dashboard\n    runtime     show active runtime and worker engines\n    storage     manage the SQLite ledger and JSON mirrors\n    recovery    check gate copies and run log availability\n    split       transfer a Rapi split or locate its workers\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n\nEvery command takes --json: stdout is one object, {\"ok\": true, \"data\": ...} or\n{\"ok\": false, \"error\": \"...\"} (exit 1).\n",
+  "usage": "usage: deep [-h] [--json] <command> ...\n",
+  "args": [],
+  "children": {
+    "bot": {
+      "help": "usage: deep bot [-h] [--json] <subcommand> ...\n\ncreate, edit, show, list, rename, start, stop, restart, inspect and remove\nbots\n\npositional arguments:\n  <subcommand>\n    create      create a bot (on an existing one: change only the flags given)\n    edit        change an existing bot's settings or soul; regenerates\n                AGENTS.md\n    list        list bots with unread counts and chat terminals\n    show        one bot's settings, SOUL.md and MEMORY.md (no hc calls)\n    rename      rename a stopped bot; sessions, inbox and references follow\n    up          start a bot's chats as kept hc terminals (no-op when up; no\n                name: all bots)\n    down        stop a bot's chats (sessions are kept)\n    restart     down then up; the session resumes\n    status      terminal state, session, unread and last screen lines (no\n                name: all)\n    remove      move a bot's folder to _trash/<name>-<time>; refused while it\n                is up\n    restore     undo bot remove: bring back the newest _trash/<name>-<time>\n                (or the exact trash folder named) with its sessions\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n",
+      "usage": "usage: deep bot [-h] [--json] <subcommand> ...\n",
+      "args": [],
+      "children": {
+        "create": {
+          "help": "usage: deep bot create [-h] [--json] [--agent {claude,codex,agy}]\n                       [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                       [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                       [--from-orca ORCA_BOT]\n                       name\n\ncreate a bot (on an existing one: change only the flags given)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --agent {claude,codex,agy}\n                        default claude\n  --model MODEL         claude: sonnet, opus, haiku, fable or claude-*; codex:\n                        a ChatGPT model; agy: a model id (agy models); default\n                        opus (claude), else the engine's own default\n  --effort EFFORT       claude: low..max; codex: minimal..xhigh; agy:\n                        none..max; default medium\n  --workdir WORKDIR     extra work folder (\"\" clears it)\n  --delivery {inbox,push,off}\n                        default push; off archives messages without\n                        notification\n  --soul SOUL           copy this UTF-8 file to SOUL.md (the old one goes to\n                        _trash/)\n  --force               allow changing the user's (inbox) bot from another\n                        bot, inbox -> push while it runs, or a second inbox\n                        bot\n  --from-orca ORCA_BOT  copy SOUL.md, MEMORY.md, memory/ and agent/model from\n                        ~/.orca/bots/<ORCA_BOT> ($HB_ORCA_BOTS), read only;\n                        flags given override\n",
+          "usage": "usage: deep bot create [-h] [--json] [--agent {claude,codex,agy}]\n                       [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                       [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                       [--from-orca ORCA_BOT]\n                       name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            },
+            {
+              "name": "agent",
+              "flag": "--agent",
+              "choices": [
+                "claude",
+                "codex",
+                "agy"
+              ]
+            },
+            {
+              "name": "model",
+              "flag": "--model"
+            },
+            {
+              "name": "effort",
+              "flag": "--effort"
+            },
+            {
+              "name": "workdir",
+              "flag": "--workdir"
+            },
+            {
+              "name": "delivery",
+              "flag": "--delivery",
+              "choices": [
+                "inbox",
+                "push",
+                "off"
+              ]
+            },
+            {
+              "name": "soul",
+              "flag": "--soul"
+            },
+            {
+              "name": "force",
+              "flag": "--force",
+              "default": false,
+              "count": 0
+            },
+            {
+              "name": "from_orca",
+              "flag": "--from-orca"
+            }
+          ],
+          "fn": "cmd_bot_create",
+          "defaults": {}
+        },
+        "edit": {
+          "help": "usage: deep bot edit [-h] [--json] [--agent {claude,codex,agy}]\n                     [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                     [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                     name\n\nchange an existing bot's settings or soul; regenerates AGENTS.md\n\npositional arguments:\n  name\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --agent {claude,codex,agy}\n  --model MODEL         claude: sonnet, opus, haiku, fable or claude-*; codex:\n                        a ChatGPT model; agy: a model id (agy models)\n  --effort EFFORT       claude: low..max; codex: minimal..xhigh; agy:\n                        none..max\n  --workdir WORKDIR     extra work folder (\"\" clears it)\n  --delivery {inbox,push,off}\n                        off archives messages without notification\n  --soul SOUL           copy this UTF-8 file to SOUL.md (the old one goes to\n                        _trash/)\n  --force               allow changing the user's (inbox) bot from another\n                        bot, inbox -> push while it runs, or a second inbox\n                        bot\n",
+          "usage": "usage: deep bot edit [-h] [--json] [--agent {claude,codex,agy}]\n                     [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                     [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                     name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            },
+            {
+              "name": "agent",
+              "flag": "--agent",
+              "choices": [
+                "claude",
+                "codex",
+                "agy"
+              ]
+            },
+            {
+              "name": "model",
+              "flag": "--model"
+            },
+            {
+              "name": "effort",
+              "flag": "--effort"
+            },
+            {
+              "name": "workdir",
+              "flag": "--workdir"
+            },
+            {
+              "name": "delivery",
+              "flag": "--delivery",
+              "choices": [
+                "inbox",
+                "push",
+                "off"
+              ]
+            },
+            {
+              "name": "soul",
+              "flag": "--soul"
+            },
+            {
+              "name": "force",
+              "flag": "--force",
+              "default": false,
+              "count": 0
+            }
+          ],
+          "fn": "cmd_bot_edit",
+          "defaults": {}
+        },
+        "list": {
+          "help": "usage: deep bot list [-h] [--json]\n\nlist bots with unread counts and chat terminals\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep bot list [-h] [--json]\n",
+          "args": [],
+          "fn": "cmd_bot_list",
+          "defaults": {}
+        },
+        "show": {
+          "help": "usage: deep bot show [-h] [--json] name\n\none bot's settings, SOUL.md and MEMORY.md (no hc calls)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep bot show [-h] [--json] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            }
+          ],
+          "fn": "cmd_bot_show",
+          "defaults": {}
+        },
+        "rename": {
+          "help": "usage: deep bot rename [-h] [--json] [--force] old new\n\nrename a stopped bot; sessions, inbox and references follow\n\npositional arguments:\n  old\n  new\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n  --force     allow renaming the user's (inbox) bot from another bot\n",
+          "usage": "usage: deep bot rename [-h] [--json] [--force] old new\n",
+          "args": [
+            {
+              "name": "old",
+              "required": true
+            },
+            {
+              "name": "new",
+              "required": true
+            },
+            {
+              "name": "force",
+              "flag": "--force",
+              "default": false,
+              "count": 0
+            }
+          ],
+          "fn": "cmd_bot_rename",
+          "defaults": {}
+        },
+        "up": {
+          "help": "usage: deep bot up [-h] [--json] [--chat CHAT] [name]\n\nstart a bot's chats as kept hc terminals (no-op when up; no name: all bots)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help   show this help message and exit\n  --json       print one JSON envelope instead of text\n  --chat CHAT\n",
+          "usage": "usage: deep bot up [-h] [--json] [--chat CHAT] [name]\n",
+          "args": [
+            {
+              "name": "name",
+              "count": "?"
+            },
+            {
+              "name": "chat",
+              "flag": "--chat"
+            }
+          ],
+          "fn": "cmd_bot_up",
+          "defaults": {}
+        },
+        "down": {
+          "help": "usage: deep bot down [-h] [--json] [--chat CHAT] [--wait WAIT] [--force] name\n\nstop a bot's chats (sessions are kept)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help   show this help message and exit\n  --json       print one JSON envelope instead of text\n  --chat CHAT\n  --wait WAIT  give a working chat this many seconds to finish\n  --force      stop even mid-turn, or the user's chat\n",
+          "usage": "usage: deep bot down [-h] [--json] [--chat CHAT] [--wait WAIT] [--force] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            },
+            {
+              "name": "chat",
+              "flag": "--chat"
+            },
+            {
+              "name": "wait",
+              "flag": "--wait",
+              "type": "positive_int"
+            },
+            {
+              "name": "force",
+              "flag": "--force",
+              "default": false,
+              "count": 0
+            }
+          ],
+          "fn": "cmd_bot_down",
+          "defaults": {}
+        },
+        "restart": {
+          "help": "usage: deep bot restart [-h] [--json] [--chat CHAT] [--wait WAIT] [--force]\n                        name\n\ndown then up; the session resumes\n\npositional arguments:\n  name\n\noptions:\n  -h, --help   show this help message and exit\n  --json       print one JSON envelope instead of text\n  --chat CHAT\n  --wait WAIT  give a working chat this many seconds to finish\n  --force      stop even mid-turn, or the user's chat\n",
+          "usage": "usage: deep bot restart [-h] [--json] [--chat CHAT] [--wait WAIT] [--force]\n                        name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            },
+            {
+              "name": "chat",
+              "flag": "--chat"
+            },
+            {
+              "name": "wait",
+              "flag": "--wait",
+              "type": "positive_int"
+            },
+            {
+              "name": "force",
+              "flag": "--force",
+              "default": false,
+              "count": 0
+            }
+          ],
+          "fn": "cmd_bot_restart",
+          "defaults": {}
+        },
+        "status": {
+          "help": "usage: deep bot status [-h] [--json] [--chat CHAT] [--lines LINES] [name]\n\nterminal state, session, unread and last screen lines (no name: all)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help     show this help message and exit\n  --json         print one JSON envelope instead of text\n  --chat CHAT\n  --lines LINES  screen lines to show\n",
+          "usage": "usage: deep bot status [-h] [--json] [--chat CHAT] [--lines LINES] [name]\n",
+          "args": [
+            {
+              "name": "name",
+              "count": "?"
+            },
+            {
+              "name": "chat",
+              "flag": "--chat"
+            },
+            {
+              "name": "lines",
+              "flag": "--lines",
+              "default": 12,
+              "type": "positive_int"
+            }
+          ],
+          "fn": "cmd_bot_status",
+          "defaults": {}
+        },
+        "remove": {
+          "help": "usage: deep bot remove [-h] [--json] [--force] name\n\nmove a bot's folder to _trash/<name>-<time>; refused while it is up\n\npositional arguments:\n  name\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n  --force     stop its running chats first\n",
+          "usage": "usage: deep bot remove [-h] [--json] [--force] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            },
+            {
+              "name": "force",
+              "flag": "--force",
+              "default": false,
+              "count": 0
+            },
+            {
+              "name": "yes",
+              "flag": "--yes",
+              "default": false,
+              "count": 0
+            }
+          ],
+          "fn": "cmd_bot_remove",
+          "defaults": {}
+        },
+        "restore": {
+          "help": "usage: deep bot restore [-h] [--json] name\n\nundo bot remove: bring back the newest _trash/<name>-<time> (or the exact\ntrash folder named) with its sessions\n\npositional arguments:\n  name\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep bot restore [-h] [--json] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            }
+          ],
+          "fn": "cmd_bot_restore",
+          "defaults": {}
+        }
+      }
+    },
+    "chat": {
+      "help": "usage: deep chat [-h] [--json] <subcommand> ...\n\nextra chats (sessions) of a bot\n\npositional arguments:\n  <subcommand>\n    new         add a chat to a bot\n    list        list a bot's chats\n    remove      drop a chat (not home); refused while it is up\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n",
+      "usage": "usage: deep chat [-h] [--json] <subcommand> ...\n",
+      "args": [],
+      "children": {
+        "new": {
+          "help": "usage: deep chat new [-h] [--json] bot chat\n\nadd a chat to a bot\n\npositional arguments:\n  bot\n  chat\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep chat new [-h] [--json] bot chat\n",
+          "args": [
+            {
+              "name": "bot",
+              "required": true
+            },
+            {
+              "name": "chat",
+              "required": true
+            }
+          ],
+          "fn": "cmd_chat_new",
+          "defaults": {}
+        },
+        "list": {
+          "help": "usage: deep chat list [-h] [--json] bot\n\nlist a bot's chats\n\npositional arguments:\n  bot\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep chat list [-h] [--json] bot\n",
+          "args": [
+            {
+              "name": "bot",
+              "required": true
+            }
+          ],
+          "fn": "cmd_chat_list",
+          "defaults": {}
+        },
+        "remove": {
+          "help": "usage: deep chat remove [-h] [--json] [--force] bot chat\n\ndrop a chat (not home); refused while it is up\n\npositional arguments:\n  bot\n  chat\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n  --force     stop it first\n",
+          "usage": "usage: deep chat remove [-h] [--json] [--force] bot chat\n",
+          "args": [
+            {
+              "name": "bot",
+              "required": true
+            },
+            {
+              "name": "chat",
+              "required": true
+            },
+            {
+              "name": "force",
+              "flag": "--force",
+              "default": false,
+              "count": 0
+            }
+          ],
+          "fn": "cmd_chat_remove",
+          "defaults": {}
+        }
+      }
+    },
+    "send": {
+      "help": "usage: deep send [-h] [--json] [--from SENDER] --to TO\n                 [--type {handoff,question,status,reply}] [--chat CHAT]\n                 [--reply-to REPLY_TO] [--body-file BODY_FILE] [--body BODY]\n\nsend a message to a bot or worker\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --from SENDER         sender bot (default $HB_BOT, else user)\n  --to TO               bot or worker name\n  --type {handoff,question,status,reply}\n                        handoff: work for them (default); question; status:\n                        notice only; reply: needs --reply-to\n  --chat CHAT           the bot's chat to send to (default home)\n  --reply-to REPLY_TO   id of the message this answers (threads them; see deep\n                        thread)\n  --body-file BODY_FILE\n                        message text from this file, sent byte for byte\n                        (preferred)\n  --body BODY           short text; rejected if it holds a backtick or $( ;\n                        text starting with - needs --body=-x\n",
+      "usage": "usage: deep send [-h] [--json] [--from SENDER] --to TO\n                 [--type {handoff,question,status,reply}] [--chat CHAT]\n                 [--reply-to REPLY_TO] [--body-file BODY_FILE] [--body BODY]\n",
+      "args": [
+        {
+          "name": "sender",
+          "flag": "--from"
+        },
+        {
+          "name": "to",
+          "flag": "--to",
+          "required": true
+        },
+        {
+          "name": "type",
+          "flag": "--type",
+          "default": "handoff",
+          "choices": [
+            "handoff",
+            "question",
+            "status",
+            "reply"
+          ]
+        },
+        {
+          "name": "chat",
+          "flag": "--chat",
+          "default": "home"
+        },
+        {
+          "name": "reply_to",
+          "flag": "--reply-to"
+        },
+        {
+          "name": "body_file",
+          "flag": "--body-file"
+        },
+        {
+          "name": "body",
+          "flag": "--body"
+        }
+      ],
+      "fn": "cmd_send",
+      "defaults": {}
+    },
+    "check": {
+      "help": "usage: deep check [-h] [--json] [--bot BOT] [--chat CHAT] [--force]\n\nprint new messages and mark them read\n\noptions:\n  -h, --help   show this help message and exit\n  --json       print one JSON envelope instead of text\n  --bot BOT    default $HB_BOT; a worker name works too\n  --chat CHAT  only this chat's messages\n  --force      also take a push bot's waiting messages (they are then not\n               typed into its chat)\n",
+      "usage": "usage: deep check [-h] [--json] [--bot BOT] [--chat CHAT] [--force]\n",
+      "args": [
+        {
+          "name": "bot",
+          "flag": "--bot"
+        },
+        {
+          "name": "chat",
+          "flag": "--chat"
+        },
+        {
+          "name": "force",
+          "flag": "--force",
+          "default": false,
+          "count": 0
+        }
+      ],
+      "fn": "cmd_check",
+      "defaults": {}
+    },
+    "inbox": {
+      "help": "usage: deep inbox [-h] [--json] [--limit LIMIT] [--full] [--unread] [bot]\n\nlist a bot's recent messages\n\npositional arguments:\n  bot            default $HB_BOT\n\noptions:\n  -h, --help     show this help message and exit\n  --json         print one JSON envelope instead of text\n  --limit LIMIT\n  --full\n  --unread       only messages not read yet (does not mark them)\n",
+      "usage": "usage: deep inbox [-h] [--json] [--limit LIMIT] [--full] [--unread] [bot]\n",
+      "args": [
+        {
+          "name": "bot",
+          "count": "?"
+        },
+        {
+          "name": "limit",
+          "flag": "--limit",
+          "default": 20,
+          "type": "positive_int"
+        },
+        {
+          "name": "full",
+          "flag": "--full",
+          "default": false,
+          "count": 0
+        },
+        {
+          "name": "unread",
+          "flag": "--unread",
+          "default": false,
+          "count": 0
+        }
+      ],
+      "fn": "cmd_inbox",
+      "defaults": {}
+    },
+    "thread": {
+      "help": "usage: deep thread [-h] [--json] id\n\nshow a message and every reply linked to it, oldest first\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+      "usage": "usage: deep thread [-h] [--json] id\n",
+      "args": [
+        {
+          "name": "id",
+          "required": true
+        }
+      ],
+      "fn": "cmd_thread",
+      "defaults": {}
+    },
+    "reply": {
+      "help": "usage: deep reply [-h] [--json] [--from SENDER] [--body-file BODY_FILE]\n                  [--body BODY]\n                  id\n\nanswer a message\n\npositional arguments:\n  id\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --from SENDER         sender bot (default $HB_BOT, else user)\n  --body-file BODY_FILE\n                        message text from this file, sent byte for byte\n                        (preferred)\n  --body BODY           short text; rejected if it holds a backtick or $( ;\n                        text starting with - needs --body=-x\n",
+      "usage": "usage: deep reply [-h] [--json] [--from SENDER] [--body-file BODY_FILE]\n                  [--body BODY]\n                  id\n",
+      "args": [
+        {
+          "name": "id",
+          "required": true
+        },
+        {
+          "name": "sender",
+          "flag": "--from"
+        },
+        {
+          "name": "body_file",
+          "flag": "--body-file"
+        },
+        {
+          "name": "body",
+          "flag": "--body"
+        }
+      ],
+      "fn": "cmd_reply",
+      "defaults": {}
+    },
+    "repair": {
+      "help": "usage: deep repair [-h] [--json]\n\nmove broken lines of _gates.jsonl, _tasks.jsonl and inboxes to <file>.broken\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+      "usage": "usage: deep repair [-h] [--json]\n",
+      "args": [],
+      "fn": "cmd_repair",
+      "defaults": {}
+    },
+    "hook": {
+      "help": "usage: deep hook [-h] [--json] <subcommand> ...\n\nClaude Code hook entry points (prompt, status line); always exit 0\n\npositional arguments:\n  <subcommand>\n    prompt      UserPromptSubmit hook. Reads Claude Code's hook JSON on stdin\n                ({cwd, session_id}); prints {hookSpecificOutput:\n                {additionalContext}} with the bot's unread messages and new\n                decisions (a digest under 9000 bytes; the rest waits for the\n                next prompt), then marks them read/seen. Prints nothing when\n                there is nothing new or on any error (logged to _hook-\n                errors.log).\n    status      statusLine command. Reads Claude Code's status JSON on stdin\n                (session_id picks the chat; {} is fine); prints one line: bot,\n                unread messages, open decisions, and a warning sign when files\n                are broken.\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n",
+      "usage": "usage: deep hook [-h] [--json] <subcommand> ...\n",
+      "args": [],
+      "children": {
+        "prompt": {
+          "help": "usage: deep hook prompt [-h] [--json] [--bot BOT] [--engine {claude,agy}]\n\nUserPromptSubmit hook. Reads Claude Code's hook JSON on stdin ({cwd,\nsession_id}); prints {hookSpecificOutput: {additionalContext}} with the bot's\nunread messages and new decisions (a digest under 9000 bytes; the rest waits\nfor the next prompt), then marks them read/seen. Prints nothing when there is\nnothing new or on any error (logged to _hook-errors.log).\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --bot BOT             the bot (default: the bot whose home holds stdin's\n                        cwd)\n  --engine {claude,agy}\n                        agy: read agy's PreInvocation JSON (conversationId,\n                        invocationNum), record the conversation id, answer\n                        with injectSteps\n",
+          "usage": "usage: deep hook prompt [-h] [--json] [--bot BOT] [--engine {claude,agy}]\n",
+          "args": [
+            {
+              "name": "bot",
+              "flag": "--bot"
+            },
+            {
+              "name": "engine",
+              "flag": "--engine",
+              "default": "claude",
+              "choices": [
+                "claude",
+                "agy"
+              ]
+            }
+          ],
+          "fn": "cmd_hook",
+          "defaults": {
+            "event": "prompt"
+          }
+        },
+        "status": {
+          "help": "usage: deep hook status [-h] [--json] [--bot BOT]\n\nstatusLine command. Reads Claude Code's status JSON on stdin (session_id picks\nthe chat; {} is fine); prints one line: bot, unread messages, open decisions,\nand a warning sign when files are broken.\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n  --bot BOT   the bot (default: the bot whose home holds stdin's cwd)\n",
+          "usage": "usage: deep hook status [-h] [--json] [--bot BOT]\n",
+          "args": [
+            {
+              "name": "bot",
+              "flag": "--bot"
+            }
+          ],
+          "fn": "cmd_hook",
+          "defaults": {
+            "event": "status",
+            "engine": "claude"
+          }
+        }
+      }
+    },
+    "gate": {
+      "help": "usage: deep gate [-h] [--json] <subcommand> ...\n\ndecisions waiting on the user (Orca 'Needs you')\n\npositional arguments:\n  <subcommand>\n    create      open a decision for the user\n    list        list open decisions\n    show        one decision with its body\n    resolve     record the user's choice\n    cancel      withdraw an open decision; the asking bot is told\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n",
+      "usage": "usage: deep gate [-h] [--json] <subcommand> ...\n",
+      "args": [],
+      "children": {
+        "create": {
+          "help": "usage: deep gate create [-h] [--json] [--from SENDER] --title TITLE [--to TO]\n                        [--option OPTION] [--recommended N] [--task TASK]\n                        [--body-file BODY_FILE] [--body BODY]\n\nopen a decision for the user\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --from SENDER         sender bot (default $HB_BOT, else user)\n  --title TITLE\n  --to TO               inbox bot that asks the user (default: the inbox bot;\n                        with none, the user directly)\n  --option OPTION       a choice the user picks from (repeatable, one line\n                        each)\n  --recommended N       number of the option you recommend, from 1\n  --task TASK           the ticket this decides; it lists as needs-you until\n                        the gate closes\n  --body-file BODY_FILE\n                        message text from this file, sent byte for byte\n                        (preferred)\n  --body BODY           short text; rejected if it holds a backtick or $( ;\n                        text starting with - needs --body=-x\n",
+          "usage": "usage: deep gate create [-h] [--json] [--from SENDER] --title TITLE [--to TO]\n                        [--option OPTION] [--recommended N] [--task TASK]\n                        [--body-file BODY_FILE] [--body BODY]\n",
+          "args": [
+            {
+              "name": "sender",
+              "flag": "--from"
+            },
+            {
+              "name": "title",
+              "flag": "--title",
+              "required": true
+            },
+            {
+              "name": "to",
+              "flag": "--to"
+            },
+            {
+              "name": "option",
+              "flag": "--option",
+              "append": true
+            },
+            {
+              "name": "recommended",
+              "flag": "--recommended",
+              "type": "int"
+            },
+            {
+              "name": "task",
+              "flag": "--task"
+            },
+            {
+              "name": "body_file",
+              "flag": "--body-file"
+            },
+            {
+              "name": "body",
+              "flag": "--body"
+            }
+          ],
+          "fn": "cmd_gate_create",
+          "defaults": {}
+        },
+        "list": {
+          "help": "usage: deep gate list [-h] [--json] [--all]\n\nlist open decisions\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n  --all       also resolved and cancelled ones (with resolved_at, resolved_by)\n",
+          "usage": "usage: deep gate list [-h] [--json] [--all]\n",
+          "args": [
+            {
+              "name": "all",
+              "flag": "--all",
+              "default": false,
+              "count": 0
+            }
+          ],
+          "fn": "cmd_gate_list",
+          "defaults": {}
+        },
+        "show": {
+          "help": "usage: deep gate show [-h] [--json] id\n\none decision with its body\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep gate show [-h] [--json] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            }
+          ],
+          "fn": "cmd_gate_show",
+          "defaults": {}
+        },
+        "resolve": {
+          "help": "usage: deep gate resolve [-h] [--json] --choice CHOICE [--note NOTE]\n                         [--from SENDER]\n                         id\n\nrecord the user's choice\n\npositional arguments:\n  id\n\noptions:\n  -h, --help       show this help message and exit\n  --json           print one JSON envelope instead of text\n  --choice CHOICE  one of the gate's options, if it has any\n  --note NOTE\n  --from SENDER    sender bot (default $HB_BOT, else user)\n",
+          "usage": "usage: deep gate resolve [-h] [--json] --choice CHOICE [--note NOTE]\n                         [--from SENDER]\n                         id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            },
+            {
+              "name": "choice",
+              "flag": "--choice",
+              "required": true
+            },
+            {
+              "name": "note",
+              "flag": "--note"
+            },
+            {
+              "name": "sender",
+              "flag": "--from"
+            }
+          ],
+          "fn": "cmd_gate_resolve",
+          "defaults": {}
+        },
+        "cancel": {
+          "help": "usage: deep gate cancel [-h] [--json] [--note NOTE] [--from SENDER] id\n\nwithdraw an open decision; the asking bot is told\n\npositional arguments:\n  id\n\noptions:\n  -h, --help     show this help message and exit\n  --json         print one JSON envelope instead of text\n  --note NOTE\n  --from SENDER  sender bot (default $HB_BOT, else user)\n",
+          "usage": "usage: deep gate cancel [-h] [--json] [--note NOTE] [--from SENDER] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            },
+            {
+              "name": "note",
+              "flag": "--note"
+            },
+            {
+              "name": "sender",
+              "flag": "--from"
+            }
+          ],
+          "fn": "cmd_gate_cancel",
+          "defaults": {}
+        }
+      }
+    },
+    "needs-you": {
+      "help": "usage: deep needs-you [-h] [--json]\n\nopen decisions and unanswered questions to inbox bots, numbered oldest first\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+      "usage": "usage: deep needs-you [-h] [--json]\n",
+      "args": [],
+      "fn": "cmd_needs_you",
+      "defaults": {}
+    },
+    "answer": {
+      "help": "usage: deep answer [-h] [--json] [--note NOTE] [--from SENDER]\n                   item answer [answer ...]\n\nanswer item <n> of deep needs-you: a gate's choice, or reply text to a\nquestion\n\npositional arguments:\n  item           number from deep needs-you, or the gate/message id\n  answer         the choice (gate) or the reply text (question)\n\noptions:\n  -h, --help     show this help message and exit\n  --json         print one JSON envelope instead of text\n  --note NOTE    gate only: note kept with the choice\n  --from SENDER  sender bot (default $HB_BOT, else user)\n",
+      "usage": "usage: deep answer [-h] [--json] [--note NOTE] [--from SENDER]\n                   item answer [answer ...]\n",
+      "args": [
+        {
+          "name": "item",
+          "required": true
+        },
+        {
+          "name": "answer",
+          "required": true,
+          "count": "+"
+        },
+        {
+          "name": "note",
+          "flag": "--note"
+        },
+        {
+          "name": "sender",
+          "flag": "--from"
+        }
+      ],
+      "fn": "cmd_answer",
+      "defaults": {}
+    },
+    "dismiss": {
+      "help": "usage: deep dismiss [-h] [--json] [--note NOTE] [--from SENDER] item\n\ndrop item <n> of deep needs-you: cancels a gate, marks a question dismissed\n\npositional arguments:\n  item           number from deep needs-you, or the gate/message id\n\noptions:\n  -h, --help     show this help message and exit\n  --json         print one JSON envelope instead of text\n  --note NOTE    gate only: why it was dropped\n  --from SENDER  sender bot (default $HB_BOT, else user)\n",
+      "usage": "usage: deep dismiss [-h] [--json] [--note NOTE] [--from SENDER] item\n",
+      "args": [
+        {
+          "name": "item",
+          "required": true
+        },
+        {
+          "name": "note",
+          "flag": "--note"
+        },
+        {
+          "name": "sender",
+          "flag": "--from"
+        }
+      ],
+      "fn": "cmd_dismiss",
+      "defaults": {}
+    },
+    "worker-start": {
+      "help": "usage: deep worker-start [-h] [--json] [--from SENDER] --repo REPO --name NAME\n                         [--agent {claude,codex,agy}] [--model MODEL]\n                         [--effort EFFORT] [--base BASE] [--task TASK]\n                         [--task-file TASK_FILE] [--on ON] [--ticket TICKET]\n\nstart a coding agent in <repo>/.claude/worktrees/<name> on a new branch <name>\n(max 2 live per bot; _config.json max_workers_per_bot)\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --from SENDER         sender bot (default $HB_BOT, else user)\n  --repo REPO           git repo the worktree is made in\n  --name NAME           worker, branch, and worktree name (a-z 0-9 -)\n  --agent {claude,codex,agy}\n  --model MODEL         agent model (default opus for claude, else the\n                        engine's own default)\n  --effort EFFORT       reasoning effort (default medium)\n  --base BASE           branch or commit the new branch starts from (default\n                        HEAD)\n  --task TASK           short task text; text starting with - needs --task=-x\n  --task-file TASK_FILE\n                        task text from this file (preferred, - reads stdin)\n  --on ON               hc machine to run on (hc machine ls)\n  --ticket TICKET       bind to an owned todo or doing ticket\n",
+      "usage": "usage: deep worker-start [-h] [--json] [--from SENDER] --repo REPO --name NAME\n                         [--agent {claude,codex,agy}] [--model MODEL]\n                         [--effort EFFORT] [--base BASE] [--task TASK]\n                         [--task-file TASK_FILE] [--on ON] [--ticket TICKET]\n",
+      "args": [
+        {
+          "name": "sender",
+          "flag": "--from"
+        },
+        {
+          "name": "repo",
+          "flag": "--repo",
+          "required": true
+        },
+        {
+          "name": "name",
+          "flag": "--name",
+          "required": true
+        },
+        {
+          "name": "agent",
+          "flag": "--agent",
+          "default": "claude",
+          "choices": [
+            "claude",
+            "codex",
+            "agy"
+          ]
+        },
+        {
+          "name": "model",
+          "flag": "--model"
+        },
+        {
+          "name": "effort",
+          "flag": "--effort",
+          "default": "medium"
+        },
+        {
+          "name": "base",
+          "flag": "--base",
+          "default": "HEAD"
+        },
+        {
+          "name": "task",
+          "flag": "--task"
+        },
+        {
+          "name": "task_file",
+          "flag": "--task-file"
+        },
+        {
+          "name": "on",
+          "flag": "--on"
+        },
+        {
+          "name": "ticket",
+          "flag": "--ticket"
+        }
+      ],
+      "fn": "cmd_worker_start",
+      "defaults": {}
+    },
+    "worker-list": {
+      "help": "usage: deep worker-list [-h] [--json] [--reconcile] [--attention]\n\nlist workers\n\noptions:\n  -h, --help   show this help message and exit\n  --json       print one JSON envelope instead of text\n  --reconcile  record verified exits on bound tickets\n  --attention  inspect attached worker screens for stalled login prompts\n               without modifying them\n",
+      "usage": "usage: deep worker-list [-h] [--json] [--reconcile] [--attention]\n",
+      "args": [
+        {
+          "name": "reconcile",
+          "flag": "--reconcile",
+          "default": false,
+          "count": 0
+        },
+        {
+          "name": "attention",
+          "flag": "--attention",
+          "default": false,
+          "count": 0
+        }
+      ],
+      "fn": "cmd_worker_list",
+      "defaults": {}
+    },
+    "worker-read": {
+      "help": "usage: deep worker-read [-h] [--json] [--lines LINES] name\n\nprint a worker's screen\n\npositional arguments:\n  name\n\noptions:\n  -h, --help     show this help message and exit\n  --json         print one JSON envelope instead of text\n  --lines LINES  last lines of the screen to show (default 60)\n",
+      "usage": "usage: deep worker-read [-h] [--json] [--lines LINES] name\n",
+      "args": [
+        {
+          "name": "name",
+          "required": true
+        },
+        {
+          "name": "lines",
+          "flag": "--lines",
+          "default": 60,
+          "type": "positive_int"
+        }
+      ],
+      "fn": "cmd_worker_read",
+      "defaults": {}
+    },
+    "worker-stop": {
+      "help": "usage: deep worker-stop [-h] [--json] [--remove-worktree] [--force] name\n\nstop a worker\n\npositional arguments:\n  name\n\noptions:\n  -h, --help         show this help message and exit\n  --json             print one JSON envelope instead of text\n  --remove-worktree  also remove the worktree and branch; refused when it has\n                     uncommitted changes or commits not in its base\n  --force            only with --remove-worktree: remove even with unsaved\n                     work\n",
+      "usage": "usage: deep worker-stop [-h] [--json] [--remove-worktree] [--force] name\n",
+      "args": [
+        {
+          "name": "name",
+          "required": true
+        },
+        {
+          "name": "remove_worktree",
+          "flag": "--remove-worktree",
+          "default": false,
+          "count": 0
+        },
+        {
+          "name": "force",
+          "flag": "--force",
+          "default": false,
+          "count": 0
+        }
+      ],
+      "fn": "cmd_worker_stop",
+      "defaults": {}
+    },
+    "task": {
+      "help": "usage: deep task [-h] [--json] <subcommand> ...\n\nshared task list\n\npositional arguments:\n  <subcommand>\n    recent      newest activity across all tickets, including done tickets\n    add         add a task\n    list        list tasks not done; one with unfinished deps lists as blocked\n    update      change a task's status, owner, note, title or deps\n    show        one ticket: fields, links, files, open questions, then\n                comments and history oldest first\n    comment     add a comment (append-only, stamped with time and $HB_BOT or\n                user)\n    link        attach URLs or refs (worker:<id>, terminal:<id>, a path) as\n                given\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n",
+      "usage": "usage: deep task [-h] [--json] <subcommand> ...\n",
+      "args": [],
+      "children": {
+        "recent": {
+          "help": "usage: deep task recent [-h] [--json] [--limit LIMIT]\n\nnewest activity across all tickets, including done tickets\n\noptions:\n  -h, --help     show this help message and exit\n  --json         print one JSON envelope instead of text\n  --limit LIMIT  number of entries (1-50, default 10)\n",
+          "usage": "usage: deep task recent [-h] [--json] [--limit LIMIT]\n",
+          "args": [
+            {
+              "name": "limit",
+              "flag": "--limit",
+              "default": 10,
+              "type": "positive_int"
+            }
+          ],
+          "fn": "cmd_task_recent",
+          "defaults": {}
+        },
+        "add": {
+          "help": "usage: deep task add [-h] [--json] [--owner OWNER] [--dep DEP]\n                     [--status {todo,doing,waiting,blocked,done}]\n                     [--note NOTE] [--done-means DONE_MEANS]\n                     [--project PROJECT]\n                     title\n\nadd a task\n\npositional arguments:\n  title\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --owner OWNER\n  --dep DEP             task id that must be done first (repeatable)\n  --status {todo,doing,waiting,blocked,done}\n  --note NOTE\n  --done-means DONE_MEANS\n                        what finished looks like, one line\n  --project PROJECT     the project folder (a Herdr space's git root or\n                        folder), absolute\n",
+          "usage": "usage: deep task add [-h] [--json] [--owner OWNER] [--dep DEP]\n                     [--status {todo,doing,waiting,blocked,done}]\n                     [--note NOTE] [--done-means DONE_MEANS]\n                     [--project PROJECT]\n                     title\n",
+          "args": [
+            {
+              "name": "title",
+              "required": true
+            },
+            {
+              "name": "owner",
+              "flag": "--owner"
+            },
+            {
+              "name": "dep",
+              "flag": "--dep",
+              "append": true
+            },
+            {
+              "name": "status",
+              "flag": "--status",
+              "default": "todo",
+              "choices": [
+                "todo",
+                "doing",
+                "waiting",
+                "blocked",
+                "done"
+              ]
+            },
+            {
+              "name": "note",
+              "flag": "--note"
+            },
+            {
+              "name": "done_means",
+              "flag": "--done-means"
+            },
+            {
+              "name": "project",
+              "flag": "--project"
+            }
+          ],
+          "fn": "cmd_task_add",
+          "defaults": {}
+        },
+        "list": {
+          "help": "usage: deep task list [-h] [--json] [--owner OWNER]\n                      [--status {todo,doing,waiting,blocked,done}] [--all]\n                      [--project PROJECT] [--kind {work,notice}]\n\nlist tasks not done; one with unfinished deps lists as blocked\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --owner OWNER\n  --status {todo,doing,waiting,blocked,done}\n                        only this (listed) status\n  --all                 also done tasks\n  --project PROJECT     only tasks of this project folder (--project= : tasks\n                        with none)\n  --kind {work,notice}  only work tickets or Avistar notification cards\n",
+          "usage": "usage: deep task list [-h] [--json] [--owner OWNER]\n                      [--status {todo,doing,waiting,blocked,done}] [--all]\n                      [--project PROJECT] [--kind {work,notice}]\n",
+          "args": [
+            {
+              "name": "owner",
+              "flag": "--owner"
+            },
+            {
+              "name": "status",
+              "flag": "--status",
+              "choices": [
+                "todo",
+                "doing",
+                "waiting",
+                "blocked",
+                "done"
+              ]
+            },
+            {
+              "name": "all",
+              "flag": "--all",
+              "default": false,
+              "count": 0
+            },
+            {
+              "name": "project",
+              "flag": "--project"
+            },
+            {
+              "name": "kind",
+              "flag": "--kind",
+              "choices": [
+                "work",
+                "notice"
+              ]
+            }
+          ],
+          "fn": "cmd_task_list",
+          "defaults": {}
+        },
+        "update": {
+          "help": "usage: deep task update [-h] [--json]\n                        [--status {todo,doing,waiting,blocked,done}]\n                        [--owner OWNER] [--note NOTE] [--title TITLE]\n                        [--dep DEP] [--done-means DONE_MEANS]\n                        [--waiting-on WAITING_ON] [--project PROJECT]\n                        id\n\nchange a task's status, owner, note, title or deps\n\npositional arguments:\n  id\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --status {todo,doing,waiting,blocked,done}\n  --owner OWNER\n  --note NOTE\n  --title TITLE\n  --dep DEP             replaces the deps (repeatable; --dep= clears them)\n  --done-means DONE_MEANS\n                        what finished looks like (--done-means= clears)\n  --waiting-on WAITING_ON\n                        what a waiting task waits on; --status waiting needs\n                        it\n  --project PROJECT     the project folder, absolute (--project= clears)\n",
+          "usage": "usage: deep task update [-h] [--json]\n                        [--status {todo,doing,waiting,blocked,done}]\n                        [--owner OWNER] [--note NOTE] [--title TITLE]\n                        [--dep DEP] [--done-means DONE_MEANS]\n                        [--waiting-on WAITING_ON] [--project PROJECT]\n                        id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            },
+            {
+              "name": "status",
+              "flag": "--status",
+              "choices": [
+                "todo",
+                "doing",
+                "waiting",
+                "blocked",
+                "done"
+              ]
+            },
+            {
+              "name": "owner",
+              "flag": "--owner"
+            },
+            {
+              "name": "note",
+              "flag": "--note"
+            },
+            {
+              "name": "title",
+              "flag": "--title"
+            },
+            {
+              "name": "dep",
+              "flag": "--dep",
+              "append": true
+            },
+            {
+              "name": "done_means",
+              "flag": "--done-means"
+            },
+            {
+              "name": "waiting_on",
+              "flag": "--waiting-on"
+            },
+            {
+              "name": "project",
+              "flag": "--project"
+            }
+          ],
+          "fn": "cmd_task_update",
+          "defaults": {}
+        },
+        "show": {
+          "help": "usage: deep task show [-h] [--json] id\n\none ticket: fields, links, files, open questions, then comments and history\noldest first\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep task show [-h] [--json] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            }
+          ],
+          "fn": "cmd_task_show",
+          "defaults": {}
+        },
+        "comment": {
+          "help": "usage: deep task comment [-h] [--json] [--text TEXT] [--text-file TEXT_FILE]\n                         [--file FILE] [--worker-state {review,blocked}]\n                         id\n\nadd a comment (append-only, stamped with time and $HB_BOT or user)\n\npositional arguments:\n  id\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --text TEXT           short comment; text starting with - needs --text=-x\n  --text-file TEXT_FILE\n                        comment from this file (preferred, - reads stdin)\n  --file FILE           attach: copied into the deep home under the task\n                        (repeatable)\n  --worker-state {review,blocked}\n                        finish this worker assignment with evidence\n",
+          "usage": "usage: deep task comment [-h] [--json] [--text TEXT] [--text-file TEXT_FILE]\n                         [--file FILE] [--worker-state {review,blocked}]\n                         id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            },
+            {
+              "name": "text",
+              "flag": "--text"
+            },
+            {
+              "name": "text_file",
+              "flag": "--text-file"
+            },
+            {
+              "name": "file",
+              "flag": "--file",
+              "append": true
+            },
+            {
+              "name": "worker_state",
+              "flag": "--worker-state",
+              "choices": [
+                "review",
+                "blocked"
+              ]
+            }
+          ],
+          "fn": "cmd_task_comment",
+          "defaults": {}
+        },
+        "link": {
+          "help": "usage: deep task link [-h] [--json] id ref [ref ...]\n\nattach URLs or refs (worker:<id>, terminal:<id>, a path) as given\n\npositional arguments:\n  id\n  ref\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep task link [-h] [--json] id ref [ref ...]\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            },
+            {
+              "name": "ref",
+              "required": true,
+              "count": "+"
+            }
+          ],
+          "fn": "cmd_task_link",
+          "defaults": {}
+        }
+      }
+    },
+    "automations": {
+      "help": "usage: deep automations [-h] [--json] <subcommand> ...\n\nscheduled or event-triggered prompts and commands, run by deep daemon\n(Asia/Seoul time)\n\npositional arguments:\n  <subcommand>\n    add         add an automation: --schedule or --on-event, then --to <bot>\n                (message) or --cmd (shell line); --force replaces one of the\n                same name. Each event fires once (keys in _seen.json); the\n                first reading of a watch or GitHub list is the baseline and\n                does not fire. The event's payload is written to\n                _events/<id>.json, named at the end of the message\n                ($HB_EVENT_FILE for --cmd).\n    list        list automations with next run and last result\n    show        one automation with its last 5 runs\n    enable      turn on (slots missed while off are skipped)\n    disable     turn off\n    run         run one now and wait for it (trigger manual)\n    stop        stop its run that is still going (recorded stopped)\n    history     past runs, newest first (no name: every automation's)\n    remove      delete one (history stays)\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n",
+      "usage": "usage: deep automations [-h] [--json] <subcommand> ...\n",
+      "args": [],
+      "children": {
+        "add": {
+          "help": "usage: deep automations add [-h] [--json] [--schedule SCHEDULE]\n                            [--on-event EVENT] [--watch-cmd WATCH_CMD]\n                            [--exit-code EXIT_CODE] [--path PATH]\n                            [--repo REPO] [--bot BOT]\n                            [--type {handoff,question,status,reply}]\n                            [--from MSG_FROM] [--every EVERY] [--to TO]\n                            [--chat CHAT] [--cmd CMD] [--on ON]\n                            [--timeout TIMEOUT] [--force]\n                            [--body-file BODY_FILE] [--body BODY]\n                            name\n\nadd an automation: --schedule or --on-event, then --to <bot> (message) or\n--cmd (shell line); --force replaces one of the same name. Each event fires\nonce (keys in _seen.json); the first reading of a watch or GitHub list is the\nbaseline and does not fire. The event's payload is written to\n_events/<id>.json, named at the end of the message ($HB_EVENT_FILE for --cmd).\n\npositional arguments:\n  name\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --schedule SCHEDULE   hourly | daily HH:MM | weekdays HH:MM | every 15m |\n                        every 90m | every 2h | @daily | cron like '0 9 * *\n                        1-5' or '0 9 * * mon-fri'\n  --on-event EVENT      instead of --schedule: watch.command, watch.file,\n                        github.pr_opened, github.pr_updated,\n                        github.review_requested, github.ci_failed,\n                        github.issue_opened, bot.message\n  --watch-cmd WATCH_CMD\n                        watch.command: shell line run each poll (max 60s);\n                        fires when its output changes\n  --exit-code EXIT_CODE\n                        watch.command: fire when the exit code becomes this\n                        instead\n  --path PATH           watch.file: file or glob (** works); fires on any\n                        mtime/size/added/removed change\n  --repo REPO           github.*: owner/name, read with local gh (read-only)\n  --bot BOT             bot.message: the bot whose inbox is watched\n  --type {handoff,question,status,reply}\n                        bot.message: only this message type\n  --from MSG_FROM       bot.message: only messages from this sender\n                        (automation:* senders count only when named here)\n  --every EVERY         seconds between polls, like 30s, 5m (default:\n                        watch.command 60s, github 5m, watch.file and\n                        bot.message every daemon tick)\n  --to TO               bot that gets the message\n  --chat CHAT\n  --cmd CMD             shell line to run instead (exit code recorded, output\n                        in _runs/<id>.log; runs in $HB_HOME with deep on PATH)\n  --on ON               hc machine to run --cmd on (hc machine ls)\n  --timeout TIMEOUT     minutes a --cmd may run before it is stopped and\n                        recorded failed (default 60)\n  --force               replace an automation of the same name\n  --body-file BODY_FILE\n                        message text from this file, sent byte for byte\n                        (preferred)\n  --body BODY           short text; rejected if it holds a backtick or $( ;\n                        text starting with - needs --body=-x\n",
+          "usage": "usage: deep automations add [-h] [--json] [--schedule SCHEDULE]\n                            [--on-event EVENT] [--watch-cmd WATCH_CMD]\n                            [--exit-code EXIT_CODE] [--path PATH]\n                            [--repo REPO] [--bot BOT]\n                            [--type {handoff,question,status,reply}]\n                            [--from MSG_FROM] [--every EVERY] [--to TO]\n                            [--chat CHAT] [--cmd CMD] [--on ON]\n                            [--timeout TIMEOUT] [--force]\n                            [--body-file BODY_FILE] [--body BODY]\n                            name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            },
+            {
+              "name": "schedule",
+              "flag": "--schedule"
+            },
+            {
+              "name": "on_event",
+              "flag": "--on-event",
+              "choices": [
+                "watch.command",
+                "watch.file",
+                "github.pr_opened",
+                "github.pr_updated",
+                "github.review_requested",
+                "github.ci_failed",
+                "github.issue_opened",
+                "bot.message"
+              ]
+            },
+            {
+              "name": "watch_cmd",
+              "flag": "--watch-cmd"
+            },
+            {
+              "name": "exit_code",
+              "flag": "--exit-code",
+              "type": "int"
+            },
+            {
+              "name": "path",
+              "flag": "--path"
+            },
+            {
+              "name": "repo",
+              "flag": "--repo"
+            },
+            {
+              "name": "bot",
+              "flag": "--bot"
+            },
+            {
+              "name": "msg_type",
+              "flag": "--type",
+              "choices": [
+                "handoff",
+                "question",
+                "status",
+                "reply"
+              ]
+            },
+            {
+              "name": "msg_from",
+              "flag": "--from"
+            },
+            {
+              "name": "every",
+              "flag": "--every"
+            },
+            {
+              "name": "to",
+              "flag": "--to"
+            },
+            {
+              "name": "chat",
+              "flag": "--chat",
+              "default": "home"
+            },
+            {
+              "name": "cmd",
+              "flag": "--cmd"
+            },
+            {
+              "name": "on",
+              "flag": "--on"
+            },
+            {
+              "name": "timeout",
+              "flag": "--timeout",
+              "default": 60,
+              "type": "positive_int"
+            },
+            {
+              "name": "force",
+              "flag": "--force",
+              "default": false,
+              "count": 0
+            },
+            {
+              "name": "body_file",
+              "flag": "--body-file"
+            },
+            {
+              "name": "body",
+              "flag": "--body"
+            }
+          ],
+          "fn": "cmd_auto_add",
+          "defaults": {}
+        },
+        "list": {
+          "help": "usage: deep automations list [-h] [--json]\n\nlist automations with next run and last result\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep automations list [-h] [--json]\n",
+          "args": [],
+          "fn": "cmd_auto_list",
+          "defaults": {}
+        },
+        "show": {
+          "help": "usage: deep automations show [-h] [--json] name\n\none automation with its last 5 runs\n\npositional arguments:\n  name\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep automations show [-h] [--json] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            }
+          ],
+          "fn": "cmd_auto_show",
+          "defaults": {}
+        },
+        "enable": {
+          "help": "usage: deep automations enable [-h] [--json] name\n\nturn on (slots missed while off are skipped)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep automations enable [-h] [--json] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            }
+          ],
+          "fn": "cmd_auto_enable",
+          "defaults": {
+            "on_": true
+          }
+        },
+        "disable": {
+          "help": "usage: deep automations disable [-h] [--json] name\n\nturn off\n\npositional arguments:\n  name\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep automations disable [-h] [--json] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            }
+          ],
+          "fn": "cmd_auto_enable",
+          "defaults": {
+            "on_": false
+          }
+        },
+        "run": {
+          "help": "usage: deep automations run [-h] [--json] name\n\nrun one now and wait for it (trigger manual)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep automations run [-h] [--json] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            }
+          ],
+          "fn": "cmd_auto_run",
+          "defaults": {}
+        },
+        "stop": {
+          "help": "usage: deep automations stop [-h] [--json] name\n\nstop its run that is still going (recorded stopped)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep automations stop [-h] [--json] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            }
+          ],
+          "fn": "cmd_auto_stop",
+          "defaults": {}
+        },
+        "history": {
+          "help": "usage: deep automations history [-h] [--json] [--limit LIMIT] [name]\n\npast runs, newest first (no name: every automation's)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help     show this help message and exit\n  --json         print one JSON envelope instead of text\n  --limit LIMIT\n",
+          "usage": "usage: deep automations history [-h] [--json] [--limit LIMIT] [name]\n",
+          "args": [
+            {
+              "name": "name",
+              "count": "?"
+            },
+            {
+              "name": "limit",
+              "flag": "--limit",
+              "default": 20,
+              "type": "positive_int"
+            }
+          ],
+          "fn": "cmd_auto_history",
+          "defaults": {}
+        },
+        "remove": {
+          "help": "usage: deep automations remove [-h] [--json] name\n\ndelete one (history stays)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep automations remove [-h] [--json] name\n",
+          "args": [
+            {
+              "name": "name",
+              "required": true
+            }
+          ],
+          "fn": "cmd_auto_remove",
+          "defaults": {}
+        }
+      }
+    },
+    "daemon": {
+      "help": "usage: deep daemon [-h] [--json] <subcommand> ...\n\nthe one loop that runs automations and delivers waiting messages, in a kept hc\nterminal hb-daemon\n\npositional arguments:\n  <subcommand>\n    start       start the hb-daemon terminal (says already running if it is)\n    stop        stop the hb-daemon terminal; a command it started keeps\n                running and is recorded by the next daemon\n    status      is it running, its last tick, and why automations are not\n                running if they are not\n    run         the loop itself, in this terminal (deep daemon start runs this\n                in hc)\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n",
+      "usage": "usage: deep daemon [-h] [--json] <subcommand> ...\n",
+      "args": [],
+      "children": {
+        "start": {
+          "help": "usage: deep daemon start [-h] [--json] [--tick TICK]\n\nstart the hb-daemon terminal (says already running if it is)\n\noptions:\n  -h, --help   show this help message and exit\n  --json       print one JSON envelope instead of text\n  --tick TICK  seconds between ticks (default 20)\n",
+          "usage": "usage: deep daemon start [-h] [--json] [--tick TICK]\n",
+          "args": [
+            {
+              "name": "tick",
+              "flag": "--tick",
+              "default": 20,
+              "type": "positive_int"
+            }
+          ],
+          "fn": "cmd_daemon",
+          "defaults": {}
+        },
+        "stop": {
+          "help": "usage: deep daemon stop [-h] [--json]\n\nstop the hb-daemon terminal; a command it started keeps running and is\nrecorded by the next daemon\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep daemon stop [-h] [--json]\n",
+          "args": [],
+          "fn": "cmd_daemon",
+          "defaults": {}
+        },
+        "status": {
+          "help": "usage: deep daemon status [-h] [--json]\n\nis it running, its last tick, and why automations are not running if they are\nnot\n\noptions:\n  -h, --help  show this help message and exit\n  --json      print one JSON envelope instead of text\n",
+          "usage": "usage: deep daemon status [-h] [--json]\n",
+          "args": [],
+          "fn": "cmd_daemon",
+          "defaults": {}
+        },
+        "run": {
+          "help": "usage: deep daemon run [-h] [--json] [--once] [--tick TICK]\n\nthe loop itself, in this terminal (deep daemon start runs this in hc)\n\noptions:\n  -h, --help   show this help message and exit\n  --json       print one JSON envelope instead of text\n  --once       one tick, then wait for the commands it started and exit\n  --tick TICK  seconds between ticks (default 20)\n",
+          "usage": "usage: deep daemon run [-h] [--json] [--once] [--tick TICK]\n",
+          "args": [
+            {
+              "name": "once",
+              "flag": "--once",
+              "default": false,
+              "count": 0
+            },
+            {
+              "name": "tick",
+              "flag": "--tick",
+              "default": 20,
+              "type": "positive_int"
+            }
+          ],
+          "fn": "cmd_daemon",
+          "defaults": {}
+        }
+      }
+    },
+    "ui-batch": {
+      "help": "usage: deep ui-batch [-h]\n\noptions:\n  -h, --help  show this help message and exit\n",
+      "usage": "usage: deep ui-batch [-h]\n",
+      "args": [],
+      "fn": "cmd_ui_batch",
+      "defaults": {}
+    },
+    "talk": {
+      "help": "usage: deep talk [-h] target\n\npositional arguments:\n  target\n\noptions:\n  -h, --help  show this help message and exit\n",
+      "usage": "usage: deep talk [-h] target\n",
+      "args": [
+        {
+          "name": "target",
+          "required": true
+        }
+      ],
+      "fn": "cmd_talk",
+      "defaults": {}
+    },
+    "session": {
+      "help": "usage: deep session [-h] <subcommand> ...\n\npositional arguments:\n  <subcommand>\n\noptions:\n  -h, --help    show this help message and exit\n",
+      "usage": "usage: deep session [-h] <subcommand> ...\n",
+      "args": [],
+      "children": {
+        "new": {
+          "help": "usage: deep session new [-h] [--model MODEL] bot\n\npositional arguments:\n  bot\n\noptions:\n  -h, --help     show this help message and exit\n  --model MODEL\n",
+          "usage": "usage: deep session new [-h] [--model MODEL] bot\n",
+          "args": [
+            {
+              "name": "bot",
+              "required": true
+            },
+            {
+              "name": "model",
+              "flag": "--model"
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "list": {
+          "help": "usage: deep session list [-h]\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep session list [-h]\n",
+          "args": [],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "resume": {
+          "help": "usage: deep session resume [-h] id\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep session resume [-h] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "ask": {
+          "help": "usage: deep session ask [-h] [--text-file TEXT_FILE] id\n\npositional arguments:\n  id\n\noptions:\n  -h, --help            show this help message and exit\n  --text-file TEXT_FILE\n                        UTF-8 file, default stdin\n",
+          "usage": "usage: deep session ask [-h] [--text-file TEXT_FILE] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            },
+            {
+              "name": "text_file",
+              "flag": "--text-file",
+              "default": "-"
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "history": {
+          "help": "usage: deep session history [-h] id\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep session history [-h] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "inbox": {
+          "help": "usage: deep session inbox [-h] id\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep session inbox [-h] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "read": {
+          "help": "usage: deep session read [-h] id message\n\npositional arguments:\n  id\n  message\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep session read [-h] id message\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            },
+            {
+              "name": "message",
+              "required": true
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "send": {
+          "help": "usage: deep session send [-h] [--text-file TEXT_FILE] id target\n\npositional arguments:\n  id\n  target\n\noptions:\n  -h, --help            show this help message and exit\n  --text-file TEXT_FILE\n                        UTF-8 file, default stdin\n",
+          "usage": "usage: deep session send [-h] [--text-file TEXT_FILE] id target\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            },
+            {
+              "name": "target",
+              "required": true
+            },
+            {
+              "name": "text_file",
+              "flag": "--text-file",
+              "default": "-"
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "reply": {
+          "help": "usage: deep session reply [-h] [--text-file TEXT_FILE] id message\n\npositional arguments:\n  id\n  message\n\noptions:\n  -h, --help            show this help message and exit\n  --text-file TEXT_FILE\n                        UTF-8 file, default stdin\n",
+          "usage": "usage: deep session reply [-h] [--text-file TEXT_FILE] id message\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            },
+            {
+              "name": "message",
+              "required": true
+            },
+            {
+              "name": "text_file",
+              "flag": "--text-file",
+              "default": "-"
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "close": {
+          "help": "usage: deep session close [-h] id\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep session close [-h] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        },
+        "abandon": {
+          "help": "usage: deep session abandon [-h] id\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep session abandon [-h] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            }
+          ],
+          "fn": "cmd_session",
+          "defaults": {}
+        }
+      }
+    },
+    "board": {
+      "help": "usage: deep board [-h] [--html]\n\noptions:\n  -h, --help  show this help message and exit\n  --html      publish a private local page refreshed by the daemon\n",
+      "usage": "usage: deep board [-h] [--html]\n",
+      "args": [
+        {
+          "name": "html",
+          "flag": "--html",
+          "default": false,
+          "count": 0
+        }
+      ],
+      "fn": "cmd_board",
+      "defaults": {}
+    },
+    "runtime": {
+      "help": "usage: deep runtime [-h]\n\noptions:\n  -h, --help  show this help message and exit\n",
+      "usage": "usage: deep runtime [-h]\n",
+      "args": [],
+      "fn": "cmd_runtime",
+      "defaults": {}
+    },
+    "storage": {
+      "help": "usage: deep storage [-h] {status,migrate,verify,rollback}\n\npositional arguments:\n  {status,migrate,verify,rollback}\n\noptions:\n  -h, --help            show this help message and exit\n",
+      "usage": "usage: deep storage [-h] {status,migrate,verify,rollback}\n",
+      "args": [
+        {
+          "name": "action",
+          "required": true,
+          "choices": [
+            "status",
+            "migrate",
+            "verify",
+            "rollback"
+          ]
+        }
+      ],
+      "fn": "cmd_storage",
+      "defaults": {}
+    },
+    "recovery": {
+      "help": "usage: deep recovery [-h] [--backup] [--restore ID]\n\noptions:\n  -h, --help    show this help message and exit\n  --backup      save missing local copies without overwriting\n  --restore ID  restore a missing gate body from its verified local copy\n",
+      "usage": "usage: deep recovery [-h] [--backup] [--restore ID]\n",
+      "args": [
+        {
+          "name": "backup",
+          "flag": "--backup",
+          "default": false,
+          "count": 0
+        },
+        {
+          "name": "restore",
+          "flag": "--restore"
+        }
+      ],
+      "fn": "cmd_recovery",
+      "defaults": {}
+    },
+    "split": {
+      "help": "usage: deep split [-h] <subcommand> ...\n\npositional arguments:\n  <subcommand>\n\noptions:\n  -h, --help    show this help message and exit\n",
+      "usage": "usage: deep split [-h] <subcommand> ...\n",
+      "args": [],
+      "children": {
+        "ready": {
+          "help": "usage: deep split ready [-h] ticket\n\npositional arguments:\n  ticket\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep split ready [-h] ticket\n",
+          "args": [
+            {
+              "name": "ticket",
+              "required": true
+            }
+          ],
+          "fn": "cmd_split_ready",
+          "defaults": {}
+        },
+        "request": {
+          "help": "usage: deep split request [-h] [--thread THREAD] [--pid PID] --created CREATED\n                          --turn TURN [--space SPACE] [--resume RESUME]\n                          terminal\n\npositional arguments:\n  terminal\n\noptions:\n  -h, --help         show this help message and exit\n  --thread THREAD\n  --pid PID\n  --created CREATED\n  --turn TURN\n  --space SPACE\n  --resume RESUME\n",
+          "usage": "usage: deep split request [-h] [--thread THREAD] [--pid PID] --created CREATED\n                          --turn TURN [--space SPACE] [--resume RESUME]\n                          terminal\n",
+          "args": [
+            {
+              "name": "terminal",
+              "required": true
+            },
+            {
+              "name": "thread",
+              "flag": "--thread"
+            },
+            {
+              "name": "pid",
+              "flag": "--pid"
+            },
+            {
+              "name": "created",
+              "flag": "--created",
+              "required": true
+            },
+            {
+              "name": "turn",
+              "flag": "--turn",
+              "required": true
+            },
+            {
+              "name": "space",
+              "flag": "--space"
+            },
+            {
+              "name": "resume",
+              "flag": "--resume"
+            }
+          ],
+          "fn": "cmd_split_request",
+          "defaults": {}
+        },
+        "accept": {
+          "help": "usage: deep split accept [-h] id\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep split accept [-h] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            }
+          ],
+          "fn": "cmd_split_accept",
+          "defaults": {}
+        },
+        "brief": {
+          "help": "usage: deep split brief [-h] id\n\npositional arguments:\n  id\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep split brief [-h] id\n",
+          "args": [
+            {
+              "name": "id",
+              "required": true
+            }
+          ],
+          "fn": "cmd_split_brief",
+          "defaults": {}
+        },
+        "list": {
+          "help": "usage: deep split list [-h]\n\noptions:\n  -h, --help  show this help message and exit\n",
+          "usage": "usage: deep split list [-h]\n",
+          "args": [],
+          "fn": "cmd_split_list",
+          "defaults": {}
+        }
+      }
+    }
+  }
+}

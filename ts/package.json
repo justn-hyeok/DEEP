@@ -1,0 +1,16 @@
+{
+  "name": "@deep/cli",
+  "private": true,
+  "scripts": {
+    "generate": "bun generate-cli.ts",
+    "test": "bun verify.ts --tests-only",
+    "verify": "bun verify.ts",
+    "stage": "bun verify.ts --stage",
+    "build": "bun build --compile main.ts --outfile dist/deep",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "typescript": "7.1.2"
+  }
+}

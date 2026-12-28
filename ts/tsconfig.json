@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "strict": true, "allowJs": true,
+    "noUnusedLocals": true,
+    "noEmit": true,
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "types": ["bun"]
+  },
+  "include": ["*.ts", "../tests/*.ts"]
+}
