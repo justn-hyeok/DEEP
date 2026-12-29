@@ -179,6 +179,7 @@ export function monitorEntries(view,t,data) {
     repeats.set(label,(repeats.get(label)||0)+1);
   }
   for(const id of titles.keys()) if(!seen.has(id)) titles.delete(id);
+  const hasFocus=!!data.shown && seen.has(data.shown);
   const names=Object.fromEntries(labelsById);
   const nameKey=JSON.stringify(names);
   if (view.nameKey!==nameKey) {
@@ -207,7 +208,8 @@ export function monitorEntries(view,t,data) {
     const open=inner ? fold(key+"-info") : ()=>run(a?"agent.focus":"terminal.peek",{terminal:id});
     const tint=color || "#8995AE";
     const wash=selected?"#48F2FF30":tint+(depth?"25":"38");
-    add(key,48,()=>line(key,48).pl(8).bg(wash).hover(x=>x.bg(selected?"#48F2FF40":tint+"50"))
+    const opacity=hasFocus && !selected ? 0.75 : 1;
+    add(key,48,()=>line(key,48).opacity(opacity).pl(8).bg(wash).hover(x=>x.bg(selected?"#48F2FF40":tint+"50"))
       .when(depth>0,x=>x.ml(Math.min(depth,4)*10))
       .border(1).border_color(selected?"#48F2FF":"#00000000")
       .tooltip([bot,label,host,inner?name+" · "+inner.id:id,subtitle,...trace,(chat?.turns??k.turn??0)+"턴"].filter(Boolean).join("\n")).on_click(open)
@@ -224,7 +226,7 @@ export function monitorEntries(view,t,data) {
         div().text_size(11).text_color(t.foreground).child(inner.state==="closed"?"종료":"미확인") :
         workBadge(t,st,key+"-state"))));
     if(inner && folded.has(key+"-info")) add(key+"-info",28,()=>line(key+"-info",28)
-      .ml(12).bg(wash).on_click(fold(key+"-info")).child(text(name+" · "+host+" · "+(inner.pid ? "PID "+inner.pid : inner.id.split(":").pop().slice(0,8))+" · "+age)));
+      .ml(12).opacity(opacity).bg(wash).on_click(fold(key+"-info")).child(text(name+" · "+host+" · "+(inner.pid ? "PID "+inner.pid : inner.id.split(":").pop().slice(0,8))+" · "+age)));
     if (folded.has(key)) return;
     const done=[];
     for (const child of node.kids) {
