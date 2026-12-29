@@ -155,14 +155,16 @@ export function clear_chat(name: string, chat: string | null) {
   }
   return gone
 }
-export function owns(info: Terminal | null, name: string, chat: string) {
-  return info?.labels?.['hb.bot'] === name && info?.labels?.['hb.chat'] === chat
+export function owns(info: Terminal | null, name: string, chat: string, rec?: Chat) {
+  if (!info || info.labels?.['hb.bot'] === name && info.labels?.['hb.chat'] === chat) return !!info
+  // DEEP-owned sessions use the bot chat record and Herdr tab as identity.
+  return !!rec?.tab && info.labels?.['herdr.tab'] === rec.tab && info.state === 'live'
 }
 export function chat_info(name: string, chat: string, rec: Chat) {
   let info = hc_get(rec.terminal)
-  if (owns(info, name, chat)) return info
+  if (owns(info, name, chat, rec)) return info
   info = hc_get(chat_terms(name, chat).find((t) => t.state === 'live')?.address)
-  return owns(info, name, chat) ? info : null
+  return owns(info, name, chat, rec) ? info : null
 }
 export function live_agent(name: string, chat: string, rec: Chat) {
   const info = chat_info(name, chat, rec)
