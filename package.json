@@ -10,7 +10,7 @@
     "build": "bun run --cwd ts build",
     "typecheck": "bun run --cwd ts typecheck",
     "test": "bun run --cwd ts test && bun run test:mods",
-    "test:mods": "bun test mods/xforce-side && bun mods/xforce-side/check-conversations.cjs && bun mods/xforce-side/check-resume.cjs && bun mods/t3-agents/check-tree.mjs && bun run test:control",
+    "test:mods": "bun test mods/xforce-side && bun mods/xforce-side/check-conversations.cjs && bun mods/xforce-side/check-resume.cjs && bun mods/t3-agents/check-tree.mjs && bun mods/t3-agents/check-discovery.mjs && bun run test:control",
     "verify": "bun run --cwd ts verify && bun run test:control && bun run stage:mods",
     "stage:mods": "bun scripts/stage-mods.ts",
     "test:control": "bun mods/syuen-control/check-cache.cjs && bun mods/syuen-control/check-control.cjs && bun mods/syuen-control/check-host.cjs && bun mods/syuen-control/check-width.cjs"

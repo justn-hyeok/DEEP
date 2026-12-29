@@ -20,7 +20,7 @@ try {
   run('test','--preload','./test-env.ts','--timeout','30000')
   if (!testsOnly || stage) {
     run('test','../mods/xforce-side')
-    for (const script of ['xforce-side/check-conversations.cjs','xforce-side/check-resume.cjs','t3-agents/check-tree.mjs'])
+    for (const script of ['xforce-side/check-conversations.cjs','xforce-side/check-resume.cjs','t3-agents/check-tree.mjs','t3-agents/check-discovery.mjs'])
       run('../mods/'+script)
   }
   if (stage) {
