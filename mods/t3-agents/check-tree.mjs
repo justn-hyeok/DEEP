@@ -108,7 +108,7 @@ const linked=Function("workerForest","workerTime","shared","kidStatus","workText
 const children=[{id:"one",parent:"root",state:"done",role:"review"},
   {id:"two",parent:"root",state:"working",role:"research"}];
 const active=linked({threadSnapshots:[{roots,rows:children}]}, {},{all:[term],shown:"a",visibleAgents:[]});
-assert.deepEqual(active.map(r=>r.key),["wm","wm-a","wm-codex:one","wm-codex:two"]);
+assert.deepEqual(active.map(r=>r.key),["wm","wm-a","wm-codex:two","done-a"]);
 console.log("machine and Codex child checks passed");
 
 assert.equal(host(t("t1"),null,[],"home"),"home");
@@ -116,7 +116,7 @@ assert.equal(host(t("office/t1"),null,[],"home"),"office");
 const office={...term,address:"office/a"};
 const remoteRows=linked({threadSnapshots:[{on:"office",roots,rows:children}]},{},
   {all:[office,term],shown:"office/a",visibleAgents:[]});
-assert.deepEqual(remoteRows.map(r=>r.key),["wm","wm-office/a","wm-office/codex:one","wm-office/codex:two","wm-a"]);
+assert.deepEqual(remoteRows.map(r=>r.key),["wm","wm-office/a","wm-office/codex:two","done-office/a","wm-a"]);
 console.log("cross-Mac bindings passed");
 const mixed={on:"home",roots:[],rows:[],discovery:{targets:{t1:"build-host"},ordered:[
   {id:"proc:1",parent:"t1",engine:"Codex",role:"test",state:"working"},
@@ -126,3 +126,18 @@ const mixed={on:"home",roots:[],rows:[],discovery:{targets:{t1:"build-host"},ord
 ]}};
 const mixedRows=linked({threadSnapshots:[mixed]}, {},{all:[t("home/t1")],visibleAgents:[]});
 assert.deepEqual(mixedRows.map(r=>r.key),["wm","wm-home/t1","wm-home/proc:1","wm-home/claude:2"]);
+
+const focusView={};
+const focusRows=shown=>monitor(focusView,{},{
+  all:[t("first"),t("second"),t("work","first",{status:"working"}),
+    t("finished","first",{status:"done"}),t("old",null,{status:"done"})],
+  listed:new Map(),shown
+}).map(r=>r.key);
+const initial=focusRows("first");
+assert.deepEqual(focusRows("second"),initial);
+assert.deepEqual(focusRows("work"),initial);
+assert.deepEqual(focusRows("finished"),["wm","wm-first","wm-work","done-first","wm-finished","wm-second","recent"]);
+const expanded=focusRows("old");
+assert.deepEqual(expanded.slice(-2),["recent","wm-old"]);
+assert.deepEqual(focusRows("second"),expanded);
+console.log("Focus preserves row order and completion groups");

@@ -110,13 +110,19 @@ export function monitorEntries(view,t,data) {
     view.focusedWorker=data.shown;
     if(data.shown) {
       folded.delete("wm");
-      const reveal=n=>{if(n.selected){folded.delete("wm-"+n.term.address);n.kids.forEach(reveal);}};
-      roots.forEach(reveal);
+      const reveal=(n,parent)=>{
+        if(!n.selected) return;
+        folded.delete("wm-"+n.term.address);
+        if(all && !n.n && state(n.term)==="done")
+          folded.add(parent ? "done-"+parent.term.address : "recent");
+        n.kids.forEach(child=>reveal(child,n));
+      };
+      roots.forEach(root=>reveal(root,null));
     }
   }
   const shells=scope?[]:data.all.filter(k=>k.state==="live" && !seen.has(k.address) && !k.labels?.["hb.daemon"]);
   const order=new Map((data.list??[]).map((a,i)=>[a.address,i]));
-  const rank=r=>r.selected?-1:r.alert?0:r.busy?1:r.n?2:3;
+  const rank=r=>r.alert?0:r.busy?1:r.n?2:3;
   roots.sort((a,b)=>rank(a)-rank(b) ||
     (order.get(a.term.address)??Infinity)-(order.get(b.term.address)??Infinity));
   const add=(key,h,el)=>entries.push({key,h:h+1,el});
@@ -200,10 +206,10 @@ export function monitorEntries(view,t,data) {
       long && "30분 이상 진행 중"].filter(Boolean);
     const open=inner ? fold(key+"-info") : ()=>run(a?"agent.focus":"terminal.peek",{terminal:id});
     const tint=color || "#8995AE";
-    const wash=tint+(selected?"64":depth?"25":"38");
-    add(key,48,()=>line(key,48).pl(8).bg(wash).hover(x=>x.bg(tint+"50"))
+    const wash=selected?"#48F2FF30":tint+(depth?"25":"38");
+    add(key,48,()=>line(key,48).pl(8).bg(wash).hover(x=>x.bg(selected?"#48F2FF40":tint+"50"))
       .when(depth>0,x=>x.ml(Math.min(depth,4)*10))
-      .when(selected,x=>x.border(1).border_color(botInk(bot)||t.foreground))
+      .border(1).border_color(selected?"#48F2FF":"#00000000")
       .tooltip([bot,label,host,inner?name+" · "+inner.id:id,subtitle,...trace,(chat?.turns??k.turn??0)+"턴"].filter(Boolean).join("\n")).on_click(open)
       .child(node.n ? div().id(key+"-fold").px(4).on_click((e,cx)=>{cx.stop_propagation();fold(key)(e,cx);}).child(arrow(key)):
         div().text_color(botInk(bot)||t.muted).child(depth?"└":""))
@@ -222,7 +228,7 @@ export function monitorEntries(view,t,data) {
     if (folded.has(key)) return;
     const done=[];
     for (const child of node.kids) {
-      if(all && !node.selected && !child.n && state(child.term)==="done") done.push(child);
+      if(all && !child.n && state(child.term)==="done") done.push(child);
       else draw(child,depth+1,bot);
     }
     if(done.length) {
@@ -234,7 +240,7 @@ export function monitorEntries(view,t,data) {
   }
   const recent=[];
   for(const root of roots) {
-    if(all && !root.selected && !root.n && state(root.term)==="done") recent.push(root);
+    if(all && !root.n && state(root.term)==="done") recent.push(root);
     else draw(root,0);
   }
   if (recent.length) {
