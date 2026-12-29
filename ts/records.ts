@@ -58,6 +58,8 @@ type Envelope = {
 }
 
 export type Message = Envelope & {
+  workerRun?: string
+  readyToExit?: boolean
   chat: string
   type: string
   read: boolean

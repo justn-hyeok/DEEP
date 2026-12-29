@@ -204,6 +204,11 @@ export function send_message(sender: string, to: string, mtype: string, body: st
   const box = inbox_path(to)
   const body_file = join(dirname(box), 'messages', `${mid}.md`)
   const msg: Message = { id: mid, ts: now_iso(), t: Date.now() / 1000, from: sender, to, chat: is_bot ? chat : 'home', type: mtype, body_file, read: false }
+  const origin = workers[sender]
+  if (origin?.runId && origin.runId === process.env.HB_WORKER_RUN && process.env.HB_BOT === sender && origin.bot === to) {
+    msg.workerRun = origin.runId
+    if (mtype === 'status' && body.trimEnd().endsWith('\n[DEEP:COMPLETE]')) msg.readyToExit = true
+  }
   if (off) Object.assign(msg, { read: true, pushed: false, archived: true })
   if (explicitChat && mtype === 'handoff') msg.explicit_chat = true
   if (warning) msg.warning = warning

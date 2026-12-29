@@ -1,3 +1,4 @@
+import { retireWorkers } from './lifecycle'
 import type { Automation, Automations, Run, Heartbeat } from './records'
 import type { Processes } from './automation-runs'
 import { errorText } from './errors'
@@ -116,6 +117,8 @@ export function daemon_tick(procs: Processes, now = now_kst()) {
   }
   try { reconcileAssignments() }
   catch (e) { console.error('deep: worker reconciliation failed: ' + errorText(e)) }
+  try { retireWorkers() }
+  catch (e) { console.error('deep: lifecycle unavailable: ' + errorText(e)) }
   return { ran, flushed }
 }
 

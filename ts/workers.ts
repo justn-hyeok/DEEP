@@ -184,7 +184,7 @@ export function cmd_worker_start(a: Args<'cmd_worker_start'>) {
         `If the original session is unknown or uncertain, leave only the ticket update. Never guess or fall back to another session. `
       : `If blocked or needing intervention, use --type question or --type handoff instead and start with [BLOCKED]. `
     const lifecycle = a.ticket
-      ? `Your assigned ticket is ${a.ticket}. Before the completion report, run ${HB_CMD} task comment ${a.ticket} --worker-state review --text-file ${report} with your evidence. If blocked, use --worker-state blocked with the reason instead. Never close the whole ticket. `
+      ? `Your assigned ticket is ${a.ticket}. Before the completion report, run ${HB_CMD} task comment ${a.ticket} --worker-state review --text-file ${report} with your evidence. If blocked, use --worker-state blocked with the reason instead. Never close the whole ticket. Only after all work, child agents and remote commands have finished successfully with no pending input, end the final status report with a separate line [DEEP:COMPLETE] to allow graceful exit after review. `
       : ''
     const instruction = `You are worker ${name}, working only in ${wt}. Do not start other agents. ` + lifecycle + progress + blocked +
       `For completion, use --type status. Write your report to ${report} and run: ` +
@@ -199,6 +199,7 @@ export function cmd_worker_start(a: Args<'cmd_worker_start'>) {
         const { labels, ids } = placement(top, on)
         const args = ['run', '--bg', '--no-parent', '--outlive-parent', '--name', name, '--cwd', wt,
           '--label', `hb.worker=${name}`, ...labels,
+          ...(record.runId ? ['--label', `deep.run=${record.runId}`] : []),
           ...(controller ? ['--label', `hb.controller=${controller}`] : []),
           ...(on ? ['--on', on] : []), ...(quiet ? ['--no-notify'] : []),
           '--', 'env', `HB_HOME=${HOME}`, `HB_BOT=${name}`, ...(record.runId ? [`HB_WORKER_RUN=${record.runId}`] : []), ...argv]
