@@ -11,6 +11,7 @@ import {
 } from './core'
 import { hc, hc_json, hc_get, agent_gone, term_status, chat_info, chat_state } from './terminal'
 import { reconcileAssignments } from './workers'
+import { reconcileBotSessions } from './session-reconcile'
 import { body_text, one_line } from './message-input'
 import { unread, flush_pending } from './delivery'
 import { due_slot, now_kst, iso_kst, parse_schedule, cron_slot, is_due } from './schedule'
@@ -115,6 +116,8 @@ export function daemon_tick(procs: Processes, now = now_kst()) {
       }
     } catch (e) { say(`${now_iso()} ${name}: ${errorText(e)}`) }
   }
+  try { reconcileBotSessions() }
+  catch (e) { console.error('deep: session reconciliation failed: ' + errorText(e)) }
   try { reconcileAssignments() }
   catch (e) { console.error('deep: worker reconciliation failed: ' + errorText(e)) }
   try { retireWorkers() }
