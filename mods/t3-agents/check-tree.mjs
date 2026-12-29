@@ -118,3 +118,11 @@ const remoteRows=linked({threadSnapshots:[{on:"office",roots,rows:children}]},{}
   {all:[office,term],shown:"office/a",visibleAgents:[]});
 assert.deepEqual(remoteRows.map(r=>r.key),["wm","wm-office/a","wm-office/codex:one","wm-office/codex:two","wm-a"]);
 console.log("cross-Mac bindings passed");
+const mixed={on:"home",roots:[],rows:[],discovery:{targets:{t1:"build-host"},ordered:[
+  {id:"proc:1",parent:"t1",engine:"Codex",role:"test",state:"working"},
+  {id:"claude:2",parent:"proc:1",engine:"Claude",role:"review",state:"unknown"},
+  {id:"claude:2",parent:"proc:1",engine:"Claude",role:"review",state:"unknown"},
+  {id:"proc:3",parent:"gone",engine:"agy",role:"stale",state:"working"}
+]}};
+const mixedRows=linked({threadSnapshots:[mixed]}, {},{all:[t("home/t1")],visibleAgents:[]});
+assert.deepEqual(mixedRows.map(r=>r.key),["wm","wm-home/t1","wm-home/proc:1","wm-home/claude:2"]);

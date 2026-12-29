@@ -23,6 +23,23 @@ function hostOf(k,a,spaces,local="로컬") {
   return remote ? remote : local;
 }
 function attachThreads(data,snapshot) {
+  if (snapshot?.discovery) {
+    const prefix=snapshot.on ? snapshot.on+"/" : "";
+    const {ordered,targets}=snapshot.discovery;
+    const all=data.all.map(k=>{
+      const target=k.address.startsWith(prefix) && targets[k.address.slice(prefix.length)];
+      return target ? {...k,target} : k;
+    });
+    const known=new Set(all.map(k=>k.address));
+    for(const row of ordered) {
+      const address=prefix+row.id,parent=row.parent ? prefix+row.parent : null;
+      if(known.has(address) || (parent && !known.has(parent))) continue;
+      known.add(address);
+      all.push({address,parent,target:row.target,internal:row,state:"live",status:row.state,
+        created_ms:row.started,status_ms:row.updated});
+    }
+    data={...data,all};
+  }
   if (!snapshot?.rows?.length) return data;
   const ids=bindThreads(snapshot.roots,data.all,data.visibleAgents??[],snapshot.on);
   const extra=[];
@@ -165,10 +182,10 @@ export function monitorEntries(view,t,data) {
   function draw(node,depth,inherited) {
     const k=node.term,id=k.address,key="wm-"+id,a=agents.get(id),chat=chats.get(id);
     const inner=k.internal;
-    const label=inner ? inner.role.replaceAll("_"," ") : labelsById.get(id);
-    const host=hostOf(k,a,data.sp,view.localHost);
+    const label=inner ? (!k.parent?"부모 미확인 · ":"")+inner.role.replaceAll("_"," ") : labelsById.get(id);
+    const host=hostOf(k,a,data.sp,view.localHost)+(k.target?" → "+k.target:"");
     const selected=id===data.shown;
-    const name=inner ? "Codex" : chat?.model || engine(k);
+    const name=inner ? inner.engine || "Codex" : chat?.model || engine(k);
     const since=a?.since || k.status_ms;
     const st=state(k),age=workerTime({status_ms:since,created_ms:k.created_ms},data.now);
     const long=st==="working" && since && data.now-since>=1800000;
@@ -177,7 +194,7 @@ export function monitorEntries(view,t,data) {
     const job=jobs.get(id);
     const activity=job?.updatedAt && workerTime({status_ms:job.updatedAt},data.now);
     const summary=[job?.outcome || job?.phase,job?.progress].filter(Boolean).join(" ");
-    const subtitle=[inner?.name || summary || (label && name),node.n && "하위 "+node.n,age].filter(Boolean).join(" · ");
+    const subtitle=[inner?.engine || inner?.name || summary || (label && name),node.n && "하위 "+node.n,age].filter(Boolean).join(" · ");
     const trace=[job?.ticket && "티켓 "+job.ticket,job?.runId && "실행 "+job.runId,
       activity && "최근 보고 "+(activity==="방금"?activity:activity+" 전"),job?.resume,
       long && "30분 이상 진행 중"].filter(Boolean);
@@ -187,7 +204,7 @@ export function monitorEntries(view,t,data) {
     add(key,48,()=>line(key,48).pl(8).bg(wash).hover(x=>x.bg(tint+"50"))
       .when(depth>0,x=>x.ml(Math.min(depth,4)*10))
       .when(selected,x=>x.border(1).border_color(botInk(bot)||t.foreground))
-      .tooltip([bot,label,host,inner?"Codex 내부 세션":id,subtitle,...trace,(chat?.turns??k.turn??0)+"턴"].filter(Boolean).join("\n")).on_click(open)
+      .tooltip([bot,label,host,inner?name+" · "+inner.id:id,subtitle,...trace,(chat?.turns??k.turn??0)+"턴"].filter(Boolean).join("\n")).on_click(open)
       .child(node.n ? div().id(key+"-fold").px(4).on_click((e,cx)=>{cx.stop_propagation();fold(key)(e,cx);}).child(arrow(key)):
         div().text_color(botInk(bot)||t.muted).child(depth?"└":""))
       .child(v_flex().flex_1().min_w(0).gap(2)
@@ -201,7 +218,7 @@ export function monitorEntries(view,t,data) {
         div().text_size(11).text_color(t.foreground).child(inner.state==="closed"?"종료":"미확인") :
         workBadge(t,st,key+"-state"))));
     if(inner && folded.has(key+"-info")) add(key+"-info",28,()=>line(key+"-info",28)
-      .ml(12).bg(wash).on_click(fold(key+"-info")).child(text("Codex 내부 · "+host+" · "+inner.id.slice(0,8)+" · "+age)));
+      .ml(12).bg(wash).on_click(fold(key+"-info")).child(text(name+" · "+host+" · "+(inner.pid ? "PID "+inner.pid : inner.id.split(":").pop().slice(0,8))+" · "+age)));
     if (folded.has(key)) return;
     const done=[];
     for (const child of node.kids) {

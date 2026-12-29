@@ -20,16 +20,21 @@ export function bindThreads(roots,live,panes,on=null) {
 }
 
 async function snapshot(on) {
-  const read=async ids=>{
-    // The path is relative to the executing Mac. Only thread IDs become arguments.
-    const script='export PATH="$HOME/.bun/bin:/opt/homebrew/bin:$PATH"; exec bun "$HOME/.config/herdr-app/mods/t3-agents/codex-children.mjs" "$@"';
-    const result=await exec("/bin/sh",["-c",script,"deep-children",...ids],{on,timeout:5000});
-    if (result.code!==0) throw Error("Codex metadata unavailable");
+  const read=async (ids,processes=false)=>{
+    // The path is relative to the executing Mac. Only terminal IDs, PIDs and thread IDs become arguments.
+    const script='export PATH="$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH"; exec bun "$HOME/.config/herdr-app/mods/t3-agents/codex-children.mjs" "$@"';
+    const command=processes ? script.replace("codex-children.mjs","discovery.mjs") : script;
+    const result=await exec("/bin/sh",["-c",command,"deep-children",...ids],{on,timeout:5000});
+    if (result.code!==0) throw Error("Worker metadata unavailable");
     return JSON.parse(result.stdout);
   };
-  const roots=await read([]);
+  const prefix=on ? on+"/" : "";
+  const addresses=terminals().filter(t=>t.state==="live" && t.address.startsWith(prefix))
+    .filter(t=>/^t[a-z0-9]+$/.test(t.address.slice(prefix.length)))
+    .map(t=>t.address.slice(prefix.length)+":"+(Number(t.foreground?.pid)||0));
+  const [roots,discovery]=await Promise.all([read([]).catch(()=>[]),read(addresses,true).catch(()=>null)]);
   const bound=bindThreads(roots,terminals(),agents(),on);
-  return {on,roots,rows:bound.size ? await read([...bound.keys()]) : []};
+  return {on,roots,discovery,rows:bound.size ? await read([...bound.keys()]).catch(()=>[]) : []};
 }
 
 export function watchThreads(view,cx) {
@@ -42,10 +47,9 @@ export function watchThreads(view,cx) {
         const path=appHome()+"/mods/xforce-side/config.json";
         const cfg=JSON.parse(await readTextFile(path) || "{}");
         view.localHost=cfg.localHost || "로컬";
-        const remote=cfg.machine || cfg.remote;
-        const hosts=[null];
-        if (remote && agents().some(a=>a.address.startsWith(remote+"/") && /codex/i.test(a.app || a.program?.name || "")))
-          hosts.push(remote);
+        const allowed=new Set([cfg.machine,cfg.remote,...(Array.isArray(cfg.discoveryHosts)?cfg.discoveryHosts:[])]);
+        const hosts=[null,...new Set(terminals().filter(t=>t.state==="live" && t.address.includes("/"))
+          .map(t=>t.address.split("/")[0]).filter(h=>allowed.has(h) && /^[a-zA-Z0-9][\w.-]*$/.test(h)))];
         const snapshots=await Promise.all(hosts.map(on=>snapshot(on).catch(()=>null)));
         view.threadSnapshots=snapshots.filter(Boolean);
       } catch { view.threadSnapshots=[]; }
