@@ -1,3 +1,4 @@
+import { childrenClear } from './worker-children'
 import { locked, p, read_json, read_jsonl, write_json, run, runtime, type Row } from './core'
 import { hc, hc_get, hc_json } from './terminal'
 import type { Message, Workers, Gate, Terminal } from './records'
@@ -56,9 +57,8 @@ export function retireWorkers() {
         const tree=hc_json('ls').terminals
         if(!Array.isArray(tree) || !tree.some(c=>c.address===address && c.state==="live") || tree.some(c=>c.parent===address || c.labels?.['hb.controller']===address)) return null
         const ps=run(['ps','-axo','pid=,ppid='],{timeout:2})
-        const pairs=ps.stdout.trim().split('\n').map(s=>s.trim().split(/\s+/).map(Number))
         const pid=t.foreground.pid
-        if(ps.returncode || pairs.some(pair=>pair.length!==2 || !pair.every(Number.isSafeInteger)) || !pairs.some(([child])=>child===pid) || pairs.some(([,parent])=>parent===pid)) return null
+        if(ps.returncode || !childrenClear(ps.stdout,pid,command==='/quit'?'codex':'claude')) return null
         return {command,key:JSON.stringify([address,t.created_ms,pid,t.turn,task.updated,message,command])}
       }
       try {

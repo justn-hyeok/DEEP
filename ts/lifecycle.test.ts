@@ -1,3 +1,4 @@
+import {childrenClear} from './worker-children'
 import {expect,test} from 'bun:test'
 import {grace,exitCommand,handoff} from './lifecycle'
 import type {Message} from './records'
@@ -64,4 +65,19 @@ test('isolated daemon sends one guarded command after review, read and grace',()
     tick()
     expect(readFileSync(path('sent'),'utf8')).toBe('send t1 /quit --if idle\n')
   } finally {rmSync(home,{recursive:true,force:true})}
+})
+
+test('only a verified leaf helper from this Codex installation is exempt',()=>{
+  const tree='234 1\n 456 234\n'
+  const sibling=(_:number,name:string)=>'/opt/bin/'+name
+  expect(childrenClear(tree,234,'codex',sibling)).toBe(true)
+  expect(childrenClear(tree,234,'claude',sibling)).toBe(false)
+  expect(childrenClear(tree+'789 456',234,'codex',sibling)).toBe(false)
+  expect(childrenClear(tree+'789 234',234,'codex',sibling)).toBe(false)
+  expect(childrenClear(tree,234,'codex',(pid,name)=>(pid===234?'/a/':'/b/')+name)).toBe(false)
+  expect(childrenClear(tree,234,'codex',(pid,name)=>pid===234?sibling(pid,name):'/opt/bin/ssh')).toBe(false)
+  expect(childrenClear(tree,234,'codex',()=>null)).toBe(false)
+  expect(childrenClear(tree,234,'codex',()=>{throw Error('exited')})).toBe(false)
+  for(const bad of ['','456 234','234 1\n234 1','234 1\nmalformed'])
+    expect(childrenClear(bad,234,'codex',sibling)).toBe(false)
 })
