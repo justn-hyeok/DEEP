@@ -3,7 +3,7 @@ import { hc_json } from './terminal'
 import type { Bot, Terminal } from './records'
 
 function candidates(bot:Bot): Terminal[] {
-  const rows=hc_json('ls').terminals
+  const rows=hc_json('ls').terminals.map((t:Terminal)=>{ try { return hc_json('get',t.address) } catch { return t } })
   return rows.filter((t:Terminal)=>t.state==='live' && t.labels?.where===`Bots / ${bot.name}` &&
     String(typeof t.status==='object' ? t.status?.app : t.status).toLowerCase().includes(bot.agent==='codex'?'codex':bot.agent))
 }
