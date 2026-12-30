@@ -19,6 +19,7 @@ export type Bot = {
   sessionOnly?: boolean
   automationBot?: boolean
   displayName?: string
+  role?: string
   splitHome?: string
   workerReportSink?: string
 }

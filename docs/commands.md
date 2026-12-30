@@ -127,7 +127,9 @@ deep bot list
 ## 봇 만들고 고치기
 
 ```sh
+deep bot create 비서 --role "아침 일정 정리"   # id는 biseo, 화면에는 비서
 deep bot create my-bot --model opus --effort medium --workdir ~/Dev/my-repo
+deep bot defaults                          # 기본 봇 helper, scheduler
 deep bot create admin --from-orca admin   # Orca 봇 옮겨 오기
 deep bot edit my-bot --model opus --effort high --soul 새영혼.md
 deep bot show my-bot                      # 설정, SOUL.md, MEMORY.md
@@ -137,6 +139,9 @@ deep bot restore new-bot                  # 되살림(대화 이어짐)
 deep chat new my-bot review; deep chat list my-bot; deep chat remove my-bot review
 ```
 
+- 봇 이름에 한글이나 대문자, 띄어쓰기가 있으면 그대로 보이는 이름(`displayName`)이 되고, 폴더와 기록에 쓰는 id는 소리 나는 대로 영문으로 만든다. id가 겹치면 `-2`를 붙인다. `--to`, `--owner`처럼 봇을 적는 자리에는 id와 보이는 이름을 모두 쓸 수 있다. `bot restore`만 id로 적는다. 보이는 이름은 `--label`로 바꾼다.
+- `--role`은 맡길 일 한 줄이다. bot.json에 저장하고 봇의 AGENTS.md와 사이드바에 보인다. role이 있고 SOUL.md가 아직 처음 그대로면, 새 대화를 켤 때 봇이 먼저 인사하고 두 가지까지 물은 뒤 SOUL.md를 쓴다. role이 없는 봇은 말을 걸 때까지 기다린다.
+- `bot defaults`는 `helper`(사람과 대화)와 `scheduler`(자동화 담당, `automationBot`)를 만든다. inbox 봇이나 자동화 봇이 이미 있으면 그 자리는 건너뛴다. 설치 스크립트가 첫 설치 때 한 번 실행하고, 그 뒤에는 이 명령을 직접 실행할 때만 만든다.
 - `--from-orca <이름>`은 `~/.orca/bots/<이름>`(`HB_ORCA_BOTS`)에서 SOUL.md, MEMORY.md, memory/ 파일과 에이전트(claude·codex·agy), 모델을 가져온다. Orca 폴더는 읽기만 한다. Orca bot.json에는 모델이 없어서 Claude 봇은 `opus`, 나머지는 그 엔진의 기본값이 된다. 같이 준 옵션이 이긴다. 이미 있는 봇에는 못 쓴다. 가져온 파일과 안 가져온 것(spec-*.md, outbox/ 등)을 보여 준다. workdir는 SOUL.md에 적힌 git 레포가 하나면 그것, 없으면 `~/Dev/<이름>`이 레포일 때 그것으로 잡고, 못 찾으면 `bot edit --workdir`로 넣으라고 알려 준다. SOUL.md·MEMORY.md가 UTF-8이 아니면 거절한다.
 - 옮겨 온 SOUL.md에 `orca ...` 명령이 적혀 있으면 봇이 그대로 따라 할 수 있다. 처음 켜기 전에 `bot show`로 보고 `deep ...`로 고친다.
 - `bot edit`은 있는 봇만 고친다(`bot create`를 다시 해도 같지만 없으면 새로 만든다). 옵션 없이 쓰면 거절한다. AGENTS.md를 다시 쓴다. `--workdir ""`는 workdir를 뺀다. `--soul`은 빈 파일·UTF-8이 아닌 파일을 거절하고, 옛 SOUL.md를 `_trash/<봇>-SOUL-<시각>.md`로 남긴다.

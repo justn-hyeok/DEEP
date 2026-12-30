@@ -6,7 +6,7 @@ import { version } from '../package.json'
 
 const installer = join(import.meta.dir, '../install.sh')
 const file = process.platform === 'darwin' ? 'deep-macos-arm64' : 'deep-linux-x64'
-const fake = (v: string) => `#!/bin/sh\necho "D.E.E.P. ${v}"\n`
+const fake = (v: string) => `#!/bin/sh\ncase "$1" in bot|storage) echo "$@" >> "$HB_HOME/calls";; esac\necho "D.E.E.P. ${v}"\n`
 
 // A local release server. Files are tiny scripts, so the installer's own steps are what runs.
 function fixture(tag = 'v9.9.9', damage = false) {
@@ -41,6 +41,7 @@ test.if(supported)('a first install without Herdr runs on its own', async () => 
   expect(readFileSync(join(f.bin, 'deep'), 'utf8')).toBe(fake('v9.9.9'))
   expect(readdirSync(f.bin)).toEqual(['deep'])
   expect(JSON.parse(readFileSync(join(f.home, '_config.json'), 'utf8'))).toEqual({ runtime: 'local' })
+  expect(readFileSync(join(f.home, 'calls'), 'utf8')).toBe('storage migrate\nbot defaults\n')
   expect(r.out).toContain('export PATH=')
 })
 

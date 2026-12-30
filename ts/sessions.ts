@@ -41,7 +41,8 @@ function create(a:{ bot: string; model?: string | null; sub?: 'new' }) {
   if (process.env.HB_BOT && process.env.HB_BOT!==a.bot) throw new HbError('wrong bot')
   const bot=load_bot(a.bot), agent=bot.agent, model=a.model??bot.model, effort=bot.effort??'medium'
   if (agent !== 'claude' && agent !== 'codex') throw new HbError('local sessions support codex and claude')
-  if (!model || /^-|\s/.test(model)) throw new HbError('specify --model')
+  if (!model) throw new HbError(`bot ${a.bot} has no model yet: deep bot edit ${a.bot} --model <model>`)
+  if (/^-|\s/.test(model)) throw new HbError('specify --model')
   check_model(agent,model)
   check_effort(agent,effort)
   const id=crypto.randomUUID(), ts=now_iso()

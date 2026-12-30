@@ -68,6 +68,74 @@ test('independent CLI processes persist bot, inbox, ticket, gate and schedule', 
 }, 15000)
 
 
+test('a bot is made with the name a person types, and answers to it', () => {
+  using f = fixture()
+  const bot = f.ts('bot', 'create', '비서', '--role', '아침 일정 정리')
+  expect(bot).toMatchObject({ name: 'biseo', displayName: '비서', role: '아침 일정 정리' })
+  expect(f.ts('bot', 'create', '비서', '--effort', 'low')).toMatchObject({ name: 'biseo', effort: 'low', role: '아침 일정 정리' })
+  expect(f.ts('bot', 'create', '비 서').name).toBe('bi-seo')
+  expect(f.ts('bot', 'create', '日本').name).toBe('bot')
+  expect(f.ts('bot', 'create', '漢字').name).toBe('bot-2')
+  expect(f.fail('bot', 'edit', 'bot', '--label', '비서')).toContain('biseo')
+  expect(f.fail('bot', 'edit', 'biseo', '--role', 'a\nb')).toContain('one line')
+  f.ts('send', '--to', '비서', '--body', 'hi')
+  expect(f.ts('inbox', 'biseo', '--full')[0].body).toBe('hi')
+  f.ts('bot', 'edit', 'bot', '--label', 'mail')
+  expect(f.ts('bot', 'show', 'mail').name).toBe('bot')
+  expect(f.ts('bot', 'create', 'mail', '--effort', 'low').name).toBe('bot')
+  f.ts('automations', 'add', 'watch', '--on-event', 'bot.message', '--bot', '비서', '--from', 'mail', '--cmd', 'true')
+  expect(f.ts('automations', 'show', 'watch')).toMatchObject({ bot: 'biseo', msg_from: 'bot' })
+  f.ts('bot', 'create', '도우미')
+  expect(f.ts('bot', 'defaults', '--agent', 'claude')[0]).not.toHaveProperty('displayName')
+  expect(f.ts('bot', 'show', '도우미').name).toBe('doumi')
+  expect(f.ts('bot', 'edit', '비서', '--label', '', '--role', '')).not.toHaveProperty('displayName')
+  expect(f.ts('bot', 'show', 'biseo')).not.toHaveProperty('role')
+}, 15000)
+
+for (const agent of ['claude', 'codex', 'agy']) {
+  test(`a new ${agent} bot with a job introduces itself until its SOUL.md is written`, () => {
+    using f = fixture()
+    const launched = (name: string) => {
+      const { terms } = JSON.parse(readFileSync(join(f.dir, 'state.json'), 'utf8'))
+      return Object.values<{ argv: string[] }>(terms).findLast(t => t.argv.includes('HB_BOT=' + name))!.argv
+    }
+    const agents = (name: string) => readFileSync(join(f.dir, 'bots', name, 'AGENTS.md'), 'utf8')
+    f.ts('bot', 'create', 'plain', '--agent', agent)
+    f.ts('bot', 'up', 'plain')
+    expect(launched('plain').join(' ')).not.toContain('First meeting')
+    f.ts('bot', 'create', 'new', '--agent', agent, '--role', '메일 {name} 정리')
+    f.ts('bot', 'up', 'new')
+    expect(launched('new').at(-1)).toContain('First meeting')
+    expect(launched('new').at(-2) === '--prompt-interactive').toBe(agent === 'agy')
+    expect(agents('new')).toContain('메일 {name} 정리')
+    expect(agents('new')).toContain('## First meeting')
+    f.ts('bot', 'remove', 'new', '--force')
+    f.ts('bot', 'create', 'new', '--agent', agent, '--role', '메일')
+    writeFileSync(join(f.dir, 'bots/new/SOUL.md'), '# new\n\nmine\n')
+    f.ts('bot', 'up', 'new')
+    expect(launched('new').join(' ')).not.toContain('First meeting')
+    expect(agents('new')).not.toContain('## First meeting')
+  }, 20000)
+}
+
+for (const extra of [{}, { HB_RUNTIME: 'local', HB_HC: '/nonexistent/hc' }] as Record<string, string>[]) {
+  test(`starter bots stay removed until asked for again${'HB_RUNTIME' in extra ? ', without Herdr too' : ''}`, () => {
+    using f = fixture(extra)
+    const names = () => f.ts('bot', 'list').map((b: { name: string }) => b.name)
+    expect(f.ts('bot', 'defaults', '--agent', 'claude')).toMatchObject([
+      { name: 'helper', delivery: 'inbox', displayName: '도우미' }, { name: 'scheduler', automationBot: true, model: 'sonnet' }])
+    expect(f.ts('bot', 'defaults', '--agent', 'claude')).toEqual([])
+    f.ts('bot', 'remove', '도우미')
+    f.ts('bot', 'remove', '예약')
+    f.ts('bot', 'create', 'mine', '--delivery', 'inbox')
+    f.ts('bot', 'edit', 'mine', '--effort', 'low')
+    expect(names()).toEqual(['mine'])
+    f.ts('bot', 'defaults', '--agent', 'claude')
+    expect(names()).toEqual(['mine', 'scheduler'])
+  }, 20000)
+}
+
+
 function workerFixture() {
   const f = fixture()
   const repo = join(f.dir, 'repo')
@@ -641,7 +709,12 @@ test('local worker uses a separate process, keeps output and never invokes Herdr
   writeFileSync(mock, '#!/bin/sh\ngrep -q "^hello$" || exit 3\nprintf "local result %s\\n" "$HB_BOT"\ntouch "$HB_HOME/finished" \n',{mode:0o700})
   f.env.PATH = f.dir+':'+process.env.PATH
   expect(f.ts('runtime').runtime).toBe('local')
-  expect(f.fail('bot','remove','owner')).toContain('Herdr')
+  expect(f.fail('bot','up','owner')).toContain('Herdr')
+  const config = join(f.env.HB_HOME,'owner/bot.json'), saved = readFileSync(config,'utf8')
+  writeFileSync(config, saved.replace('"terminal": null','"terminal": "t1"'))
+  expect(f.fail('bot','remove','owner','--force')).toContain('Herdr')
+  expect(f.fail('bot','edit','owner','--effort','low')).toContain('Herdr')
+  writeFileSync(config, saved)
   f.ts('storage','migrate')
   const launch = ['worker-start','--from','owner','--repo',f.repo,'--name','example','--agent','codex','--model','gpt-6.2-sol','--task','hello']
   expect(f.fail(...launch,'--on','other')).toContain('Herdr')

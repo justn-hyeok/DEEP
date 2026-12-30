@@ -1,5 +1,5 @@
 import type { Bot } from './records'
-import { HB_CMD, p, write_atomic, write_json } from './core'
+import { HB_CMD, p, read_text, write_atomic, write_json } from './core'
 import { existsSync, mkdirSync } from 'node:fs'
 
 export const SOUL_TEMPLATE = `# {name}
@@ -15,10 +15,10 @@ export const AGENTS_TEMPLATE = `# {name}
 You are {name}, a bot that runs in a Herdr terminal ({agent}). This folder is your home.
 {rewrites_line}
 
-{soul_line}- MEMORY.md is your memory: one dated line per fact, details in memory/<topic>.md. Never store secrets.
+{role_line}{soul_line}- MEMORY.md is your memory: one dated line per fact, details in memory/<topic>.md. Never store secrets.
 {workdir_line}- Delivery: {delivery_line}
 
-## Talking to other bots (deep)
+{first_meeting}## Talking to other bots (deep)
 
 deep is \`{hb}\`. Always pass \`--from {name}\`. Put message bodies in a file and pass
 \`--body-file\`; never put backticks or $( ) in shell arguments.
@@ -55,6 +55,23 @@ const LEGACY_ROUTING = `- Send: \`{hb} send --from {name} --to <bot> --type hand
 const SESSION_ROUTING = `- For a specific worker, use \`{hb} send --from {name} --to <worker> --type handoff --body-file <file>\`.
   Keep progress and results on the linked ticket. Never guess a session or send to the bot by name alone.
 `
+
+const FIRST_MEETING = `## First meeting
+
+This applies only while SOUL.md still has the line "- Role: (fill in)". Your owner wants you to replace it. On your first turn:
+
+1. Say in two or three short lines what you take your job to be.
+2. Ask at most two questions, only about what you cannot work out yourself.
+3. When the owner answers, rewrite SOUL.md with who you are, your job, how you work and what you leave alone.
+
+Until then do not start work on your own.
+
+`
+export const GREETING = '처음 켜졌어요. AGENTS.md의 First meeting을 읽고 인사해 주세요.'
+
+const blank_soul = (name: string) => SOUL_TEMPLATE.replace('{name}', name)
+/** A bot with a job whose SOUL.md nobody has written yet introduces itself. */
+export const first_meeting = (bot: Bot) => !!bot.role && read_text(p(bot.name, 'SOUL.md')) === blank_soul(bot.name)
 
 export const GATES_SECTION = `
 ## The user's decisions (you talk to the user)
@@ -97,13 +114,15 @@ export function render_home(bot: Bot) {
   const { name, agent, workdir, from_orca } = bot
   for (const d of ['memory', 'messages', '.claude']) mkdirSync(p(name, d), {recursive: true})
   // Only a new bot gets a SOUL.md; one the owner deleted stays deleted.
-  if (!existsSync(p(name, 'SOUL.md')) && !existsSync(p(name, 'AGENTS.md'))) write_atomic(p(name, 'SOUL.md'), SOUL_TEMPLATE.replace('{name}', name))
+  if (!existsSync(p(name, 'SOUL.md')) && !existsSync(p(name, 'AGENTS.md'))) write_atomic(p(name, 'SOUL.md'), blank_soul(name))
   if (!existsSync(p(name, 'MEMORY.md'))) write_atomic(p(name, 'MEMORY.md'), `# ${name} memory\n`)
   const soul = existsSync(p(name, 'SOUL.md'))
   const inbox = bot.delivery === 'inbox'
   const off = bot.delivery === 'off'
   const fields: Record<string,string | undefined> = {
     name, agent, hb: HB_CMD, orca: from_orca, rewrites_line: REWRITES[agent],
+    role_line: bot.role ? `- Your job, in your owner's words: ${bot.role}\n` : '',
+    first_meeting: first_meeting(bot) ? FIRST_MEETING : '',
     soul_line: soul ? '- SOUL.md says who you are and how you work. Change it only when your owner asks.\n' : '',
     delivery_line: off ? 'off. Automatic messages are archived. Only a manually targeted session can receive a direct handoff or question.' : inbox ? 'inbox. Nobody types into your terminal. New messages and decisions appear as context on your next prompt (hook)' +
       (agent === 'claude' ? ', and the status line shows the counts.' : '.') :

@@ -1,8 +1,8 @@
 import type { Bot } from './records'
 import { errorText } from './errors'
 import {
-  type Args, type Row, NAME_RE, RESERVED, HbError, expanduser, inbox_bot_names, load_bot, locked, p,
-  read_text, repr, say, update_jsonl, write_atomic, write_json,
+  type Args, type Row, NAME_RE, RESERVED, HbError, expanduser, bot_id, bot_names, inbox_bot_names, load_bot, locked, p,
+  read_bot_label, read_text, repr, runtime, say, update_jsonl, write_atomic, write_json,
 } from './core'
 import {
   copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync,
@@ -16,6 +16,7 @@ import {
 } from './engines'
 import { unread, without } from './delivery'
 import { ORCA_WORDS_RE, render_home } from './bot-home'
+import { slug } from './slug'
 
 export function term_name(bot_name: string, chat: string) {
   const name = chat === 'home' ? `hb-${bot_name}` : `hb-${bot_name}-${chat}`
@@ -24,13 +25,33 @@ export function term_name(bot_name: string, chat: string) {
 }
 
 export const ORCA_BOTS = (process.env.HB_ORCA_BOTS ?? '~/.orca/bots').replace(/^~(?=\/|$)/, homedir())
-export const EDIT_FLAGS = ['agent', 'model', 'effort', 'workdir', 'delivery', 'soul'] as const
+export const EDIT_FLAGS = ['agent', 'model', 'effort', 'workdir', 'delivery', 'soul', 'label', 'role'] as const
+// Flags whose bot.json key has another name.
+const KEY = {label: 'displayName'} as const
+const key = (flag: Exclude<typeof EDIT_FLAGS[number], 'soul'>) => flag === 'label' ? KEY.label : flag
 export const NO_BOTS = 'no bots (deep bot create <name>)'
 
 export function check_bot_name(name: string) {
   if (!NAME_RE.test(name) || RESERVED.has(name) || name.startsWith('auto-')) {
     throw new HbError(`bot name: a-z 0-9 -, up to 25 chars, not ${[...RESERVED].sort().join(', ')} or auto-*`)
   }
+}
+
+/** One line a person typed, trimmed. Empty clears it. */
+function one_line(flag: string, value: string, max: number) {
+  const text = value.trim()
+  if (/[\u0000-\u001f\u007f]/.test(text) || [...text].length > max) throw new HbError(`${flag}: one line, up to ${max} characters`)
+  return text
+}
+
+const label_owner = (label: string, name: string) => bot_names().find(n => n !== name && (n === label || read_bot_label(n) === label))
+
+/** A free name like 비서 becomes the shown name; the id is spelled from it. */
+function new_id_for(label: string) {
+  const base = slug(label), taken = (id: string) => existsSync(p(id)) || RESERVED.has(id)
+  let id = base
+  for (let n = 2; taken(id); n++) id = `${base}-${n}`
+  return id
 }
 
 export function guess_workdir(name: string, soul: string) {
@@ -90,6 +111,13 @@ export function read_orca_bot(name: string): [Pick<Bot, "agent" | "model"> & Par
 }
 
 export function cmd_bot_create(a: Args<'cmd_bot_create'>) {
+  const known = bot_id(a.name)
+  if (NAME_RE.test(known)) a = {...a, name: known}
+  else {
+    const label = one_line('bot name', a.name, 40)
+    if (!label) throw new HbError('bot name is empty')
+    a = {...a, name: new_id_for(label), label: a.label ?? label}
+  }
   check_bot_name(a.name)
   const exists = existsSync(p(a.name, 'bot.json'))
   if (a.from_orca == null) return save_bot(a, exists)
@@ -113,10 +141,55 @@ export function cmd_bot_create(a: Args<'cmd_bot_create'>) {
   return {...out, imported, skipped, orca_lines}
 }
 
+const HELPER_ROLE = '무엇이든 먼저 듣고, 직접 하거나 알맞은 봇과 작업자에게 맡긴다'
+const SCHEDULER_ROLE = '예약한 일을 돌리고, 사람이 봐야 할 것만 짧게 알린다'
+const SCHEDULER_SOUL = `# scheduler
+
+You run scheduled work and watch its results.
+
+- Report only failures, decisions and things that changed. Say nothing about runs that went as expected.
+- Never repeat a run by hand unless your owner asks.
+- Answer in short, plain Korean.
+`
+
+/** The two starter bots. Only this command makes them, so a removed one stays removed. */
+export function cmd_bot_defaults(a: Args<'cmd_bot_defaults'>) {
+  const agent = a.agent ?? AGENTS.find(engine => Bun.which(engine))
+  if (!agent) throw new HbError(`no engine found; install one of ${AGENTS.join(', ')} first, or pass --agent`)
+  const flags = {effort: null, workdir: null, soul: null, force: false, label: null, role: null}
+  const made: Row[] = []
+  const add = (name: string, model: string | null, delivery: Bot['delivery'], seed: Row, files: Files | null = null) => {
+    if (existsSync(p(name))) return
+    if (label_owner(String(seed.displayName), name)) delete seed.displayName
+    made.push(save_bot({sub: 'edit', ...flags, name, model, agent: agent as Bot['agent'], delivery}, false, seed, files))
+  }
+  if (!inbox_bot_names().length) add('helper', a.model, NO_INBOX[agent] ? 'push' : 'inbox', {displayName: '도우미', role: HELPER_ROLE})
+  if (!bot_names().some(is_automation_bot)) {
+    // Watching schedules is light work.
+    add('scheduler', a.model ?? (agent === 'claude' ? 'sonnet' : null), 'push', {displayName: '예약', role: SCHEDULER_ROLE, automationBot: true}, {'SOUL.md': Buffer.from(SCHEDULER_SOUL)})
+  }
+  if (!made.length) say('starter bots are already here; nothing changed')
+  return made
+}
+
+function is_automation_bot(name: string) {
+  try { return load_bot(name).automationBot === true }
+  catch (e) {
+    if (e instanceof HbError) return false
+    throw e
+  }
+}
+
 export function cmd_bot_edit(a: Args<'cmd_bot_edit'>) {
-  load_bot(a.name)
+  guard_herdr_chat(load_bot(a.name))
   if (EDIT_FLAGS.every(k => a[k] == null)) throw new HbError(`nothing to change; give one of --${EDIT_FLAGS.join(', --')}`)
   return save_bot(a, true)
+}
+
+/** Without Herdr nothing can tell whether a chat started there still runs. */
+export function guard_herdr_chat(bot: Bot) {
+  if (runtime() === 'local' && Object.values(bot.chats).some(c => c.terminal))
+    throw new HbError(`${bot.name} was last started in Herdr; stop it there first (HB_RUNTIME=herdr deep bot down ${bot.name})`)
 }
 
 export function guard_inbox_bot(name: string, bot: Bot, force: boolean, what: string) {
@@ -145,6 +218,13 @@ export function save_bot(a: Args<'cmd_bot_create' | 'cmd_bot_edit'>, exists: boo
   if (a.effort != null) bot.effort = a.effort
   if (a.delivery != null) bot.delivery = a.delivery
   if (a.model == null && ((!exists && bot.model == null) || old.agent !== bot.agent)) bot.model = DEFAULT_MODEL[bot.agent]
+  if (a.role != null) bot.role = one_line('--role', a.role, 300) || undefined
+  if (a.label != null) {
+    const label = one_line('--label', a.label, 40)
+    const same = label && label_owner(label, name)
+    if (same) throw new HbError(`${same} already goes by ${label}; pick another name`)
+    bot.displayName = label || undefined
+  }
   if (a.workdir != null) {
     bot.workdir = a.workdir ? resolve(expanduser(a.workdir)) : null
     if (bot.workdir && !isDir(bot.workdir)) throw new HbError(`--workdir ${bot.workdir} is not a folder`)
@@ -181,11 +261,11 @@ export function save_bot(a: Args<'cmd_bot_create' | 'cmd_bot_edit'>, exists: boo
   if (stale.size) update_jsonl(p(name, 'inbox.jsonl'), m => stale.has(m.id) ? {...without(m, 'sending'), read: true, archived: true} : m)
   locked(path, () => write_json(path, bot))
   render_home(bot)
-  const changed: (typeof EDIT_FLAGS[number])[] = EDIT_FLAGS.filter(k => k !== 'soul').filter(k => exists && old[k] !== bot[k])
-  const restart_needed = changed.some(k => k !== 'delivery') && running()
+  const changed: (typeof EDIT_FLAGS[number])[] = EDIT_FLAGS.filter(k => k !== 'soul').filter(k => exists && old[key(k)] !== bot[key(k)])
+  const restart_needed = changed.some(k => !['delivery', 'label', 'role'].includes(k)) && running()
   if (exists && soul != null && oldSoul !== soul) changed.push('soul')
-  const changes = changed.map(k => k === 'soul' ? 'SOUL.md' : `${k} ${old[k] ?? 'None'} -> ${bot[k] ?? 'None'}`)
-  say(`bot ${name}: ${p(name)}` + (changes.length ? `; changed ${changes.join(', ')}` : exists ? '; nothing changed' : '') +
+  const changes = changed.map(k => k === 'soul' ? 'SOUL.md' : `${k} ${old[key(k)] ?? 'None'} -> ${bot[key(k)] ?? 'None'}`)
+  say(`bot ${name}${bot.displayName ? ` (${bot.displayName})` : ''}: ${p(name)}` + (changes.length ? `; changed ${changes.join(', ')}` : exists ? '; nothing changed' : '') +
     (restart_needed ? ` (running; deep bot restart ${name} to apply)` : '') + (soul_backup ? `; old SOUL.md kept at ${soul_backup}` : '') +
     (stale.size ? `; archived ${stale.size} old unread message(s), still in deep inbox ${name}` : ''))
   return {...bot, home: p(name), restart_needed, soul_backup, changed, ...(stale.size ? {archived: stale.size} : {})}

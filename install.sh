@@ -49,10 +49,18 @@ printf '설치 완료: %s\n' "$dir/deep"
 
 # A first install without Herdr runs on its own. An existing home is never changed.
 home=${HB_HOME:-$HOME/.agents/bots}
-if [ ! -e "$home" ] && ! command -v "${HB_HC:-hc}" >/dev/null; then
+first= local=; [ -e "$home" ] || first=1
+if [ -n "$first" ] && ! command -v "${HB_HC:-hc}" >/dev/null; then
   mkdir -p "$home"
   printf '{"runtime": "local"}\n' > "$home/_config.json"
+  local=1
   printf 'Herdr가 없어 단독 실행으로 설정했습니다 (%s)\n' "$home/_config.json"
+fi
+if [ -n "$first" ]; then
+  # Conversations outside Herdr need the SQLite store.
+  [ -z "$local" ] || "$dir/deep" storage migrate >/dev/null || printf '저장소 준비가 끝나지 않았습니다. deep storage migrate를 실행하세요\n'
+  if "$dir/deep" bot defaults; then printf '기본 봇을 만들었습니다. 지우려면: deep bot remove <이름>\n'
+  else printf '기본 봇은 아직 없습니다. 엔진(claude, codex, agy)을 설치한 뒤 deep bot defaults를 실행하세요\n'; fi
 fi
 case ":$PATH:" in
   *":$dir:"*) ;;

@@ -279,6 +279,20 @@ export function bot_names() {
     ? fs.readdirSync(HOME).filter((n) => !n.startsWith('.') && fs.existsSync(p(n, 'bot.json'))).sort()
     : []
 }
+/** The bot id for a shown name like 비서. An id, a worker or an unknown name comes back unchanged. */
+export function bot_id(value: string) {
+  if (RESERVED.has(value) || (NAME_RE.test(value) && fs.existsSync(p(value, 'bot.json'))) ||
+    Object.hasOwn(read_json(p('_workers.json'), {}), value)) return value
+  const found = bot_names().filter(n => read_bot_label(n) === value.trim())
+  return found.length === 1 ? found[0] : value
+}
+export function read_bot_label(name: string): string | null {
+  try { return load_bot(name).displayName?.trim() || null }
+  catch (e) {
+    if (e instanceof HbError) return null
+    throw e
+  }
+}
 export const inbox_bot_names = () =>
   bot_names().filter((n) => {
     try {

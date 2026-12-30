@@ -3,7 +3,7 @@ import type { Commands } from './cli-types'
 import { cmd_talk, cmd_session } from './sessions'
 import { cmd_board } from './board'
 import { parse } from './cli'
-import { runtime, say, cmd_storage, HOME, JSON_OUT, PartialFailure } from './core'
+import { bot_id, runtime, say, cmd_storage, HOME, JSON_OUT, PartialFailure } from './core'
 import * as bots from './bots'
 import * as messages from './messages'
 import * as tasks from './tasks'
@@ -45,8 +45,11 @@ if (!argv.length || ['--help','-h'].includes(argv[at])) {
 const expanded=aliases.get(argv[at])
 if (expanded) argv.splice(at,1,...expanded)
 const { fn, args } = parse(argv)
+// A bot goes by its shown name too: deep bot up 비서
+const people = ['to','sender','owner','bot','target','old','msg_from', ...(fn.startsWith('cmd_bot_') && fn !== 'cmd_bot_create' ? ['name'] : [])]
 try {
-  if (/^cmd_(bot_(up|down|restart|rename|remove|edit)|chat_remove|split_(ready|request|accept))$/.test(fn) && runtime()==='local')
+  for (const key of people) if (typeof args[key] === 'string') args[key] = bot_id(args[key])
+  if (/^cmd_(bot_(up|down|restart|rename)|chat_remove|split_(ready|request|accept))$/.test(fn) && runtime()==='local')
     throw new Error('this operation needs verified Herdr sessions')
   const handler = commands[fn]
   if (typeof handler !== 'function') throw new Error(`missing handler: ${fn}`)

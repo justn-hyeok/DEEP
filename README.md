@@ -29,11 +29,15 @@ HB_RUNTIME=local ./ts/dist/deep runtime
 
 셸에서 바로 쓰려면 현재 터미널에서 `export PATH="$PWD/ts/dist:$PATH"`를 실행한다. 다른 버전의 실행 파일을 덮어쓰지 않는다. 터미널을 닫으면 이전 PATH로 돌아간다.
 
-Codex에 로그인한 뒤 새 봇과 독립 대화를 열 수 있다. 기본 데이터 경로는 `~/.agents/bots`다. 별도 경로를 쓰려면 첫 실행 전에 `HB_HOME`을 지정한다.
+처음 설치하면 봇 둘이 생긴다. `helper`(도우미)는 사람과 대화하고 `scheduler`(예약)는 예약한 일을 돌린다. 둘 다 `deep bot remove`로 지울 수 있고, 지운 봇은 저절로 다시 생기지 않는다. 다시 만들려면 `deep bot defaults`를 실행한다. 소스에서 Herdr 없이 실행할 때는 `deep storage migrate`를 먼저 한 번 실행한다.
+
+나머지 봇은 직접 만든다. 이름은 한글도 된다. `--role`에 맡길 일을 적으면 봇이 처음 켜질 때 인사하고 모자란 것만 묻는다. 기본 데이터 경로는 `~/.agents/bots`다. 별도 경로를 쓰려면 첫 실행 전에 `HB_HOME`을 지정한다.
 
 ```sh
-deep bot create my-bot --agent codex
-deep talk my-bot
+deep talk 도우미
+deep bot create 비서 --role "아침마다 일정을 정리해 알려 준다"
+deep bot edit 비서 --label "일정 비서"
+deep bot remove "일정 비서"   # 되살리기: deep bot restore biseo
 deep session list
 deep board           # 봇, 업무, 결정 대기
 deep board --html    # 브라우저에서 볼 화면

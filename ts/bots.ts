@@ -20,9 +20,9 @@ import { open_gates } from './hooks'
 import { flush_pending, unread, wait_hint } from './delivery'
 import { task_changes, task_log } from './task-history'
 import { entries } from './directory'
-import { render_home } from './bot-home'
+import { GREETING, first_meeting, render_home } from './bot-home'
 import {
-  term_name, NO_BOTS, check_bot_name, isDir, isFile, guard_inbox_bot, timestamp, check_delivery,
+  term_name, NO_BOTS, check_bot_name, isDir, isFile, guard_herdr_chat, guard_inbox_bot, timestamp, check_delivery,
 } from './bot-config'
 
 export * from './engines'
@@ -33,7 +33,7 @@ export {
 } from './bot-home'
 export {
   term_name, ORCA_BOTS, EDIT_FLAGS, NO_BOTS, check_bot_name, guess_workdir, read_orca_bot,
-  cmd_bot_create, cmd_bot_edit, guard_inbox_bot, save_bot,
+  cmd_bot_create, cmd_bot_defaults, cmd_bot_edit, guard_inbox_bot, save_bot,
 } from './bot-config'
 
 function summary(bot: Bot) {
@@ -139,6 +139,8 @@ export function chat_up(name: string, chat: string): Row {
   const [argv, launch] = agent_argv(bot, rec)
   const replaced = clear_chat(name, chat)
   render_home(bot)
+  const greeting = chat === 'home' && launch.startsWith('new') && first_meeting(bot)
+  if (greeting) argv.push(...(bot.agent === 'agy' ? ['--prompt-interactive'] : []), GREETING)
   if (bot.agent === 'claude') trust_folder(p(name))
   const [space, known] = bots_space_id()
   const tab = rec.tab || 'tb' + crypto.randomUUID().replaceAll('-', '')
@@ -148,10 +150,10 @@ export function chat_up(name: string, chat: string): Row {
   let session_id = rec.session_id ?? null
   edit_json(path, bot, (b:Bot) => Object.assign(b.chats[chat], {terminal, tab, session_id}))
   const shown = name_in_herdr(space, known, tab, chat === 'home' ? name : label)
-  let status = wait_settled(terminal), trusted = false
+  let status = wait_settled(terminal, greeting), trusted = false
   if (status === 'blocked' && bot.agent === 'claude' && accept_trust(name, chat, terminal)) {
     trusted = true
-    status = wait_settled(terminal)
+    status = wait_settled(terminal, greeting)
   }
   if (bot.agent === 'codex' && session_id === 'codex-pending') {
     const id = codexSession(name, chat, {terminal, tab})
@@ -277,7 +279,7 @@ export function cmd_bot_remove(a: Args<'cmd_bot_remove'>) {
   guardSessions(a.name)
   const name = a.name
   let broken = false
-  try { load_bot(name) }
+  try { guard_herdr_chat(load_bot(name)) }
   catch (e) {
     if (!(e instanceof BrokenBot)) throw e
     broken = true

@@ -4,13 +4,13 @@
   "args": [],
   "children": {
     "bot": {
-      "help": "usage: deep bot [-h] [--json] <subcommand> ...\n\ncreate, edit, show, list, rename, start, stop, restart, inspect and remove\nbots\n\npositional arguments:\n  <subcommand>\n    create      create a bot (on an existing one: change only the flags given)\n    edit        change an existing bot's settings or soul; regenerates\n                AGENTS.md\n    list        list bots with unread counts and chat terminals\n    show        one bot's settings, SOUL.md and MEMORY.md (no hc calls)\n    rename      rename a stopped bot; sessions, inbox and references follow\n    up          start a bot's chats as kept hc terminals (no-op when up; no\n                name: all bots)\n    down        stop a bot's chats (sessions are kept)\n    restart     down then up; the session resumes\n    status      terminal state, session, unread and last screen lines (no\n                name: all)\n    remove      move a bot's folder to _trash/<name>-<time>; refused while it\n                is up\n    restore     undo bot remove: bring back the newest _trash/<name>-<time>\n                (or the exact trash folder named) with its sessions\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n",
+      "help": "usage: deep bot [-h] [--json] <subcommand> ...\n\ncreate, edit, show, list, rename, start, stop, restart, inspect and remove\nbots\n\npositional arguments:\n  <subcommand>\n    create      create a bot (on an existing one: change only the flags given)\n    defaults    make the two starter bots, helper and scheduler\n    edit        change an existing bot's settings or soul; regenerates\n                AGENTS.md\n    list        list bots with unread counts and chat terminals\n    show        one bot's settings, SOUL.md and MEMORY.md (no hc calls)\n    rename      rename a stopped bot; sessions, inbox and references follow\n    up          start a bot's chats as kept hc terminals (no-op when up; no\n                name: all bots)\n    down        stop a bot's chats (sessions are kept)\n    restart     down then up; the session resumes\n    status      terminal state, session, unread and last screen lines (no\n                name: all)\n    remove      move a bot's folder to _trash/<name>-<time>; refused while it\n                is up\n    restore     undo bot remove: bring back the newest _trash/<name>-<time>\n                (or the exact trash folder named) with its sessions\n\noptions:\n  -h, --help    show this help message and exit\n  --json        print one JSON envelope instead of text\n",
       "usage": "usage: deep bot [-h] [--json] <subcommand> ...\n",
       "args": [],
       "children": {
         "create": {
-          "help": "usage: deep bot create [-h] [--json] [--agent {claude,codex,agy}]\n                       [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                       [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                       [--from-orca ORCA_BOT]\n                       name\n\ncreate a bot (on an existing one: change only the flags given)\n\npositional arguments:\n  name\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --agent {claude,codex,agy}\n                        default claude\n  --model MODEL         claude: sonnet, opus, haiku, fable or claude-*; codex:\n                        a ChatGPT model; agy: a model id (agy models); default\n                        opus (claude), else the engine's own default\n  --effort EFFORT       claude: low..max; codex: minimal..xhigh; agy:\n                        none..max; default medium\n  --workdir WORKDIR     extra work folder (\"\" clears it)\n  --delivery {inbox,push,off}\n                        default push; off archives messages without\n                        notification\n  --soul SOUL           copy this UTF-8 file to SOUL.md (the old one goes to\n                        _trash/)\n  --force               allow changing the user's (inbox) bot from another\n                        bot, inbox -> push while it runs, or a second inbox\n                        bot\n  --from-orca ORCA_BOT  copy SOUL.md, MEMORY.md, memory/ and agent/model from\n                        ~/.orca/bots/<ORCA_BOT> ($HB_ORCA_BOTS), read only;\n                        flags given override\n",
-          "usage": "usage: deep bot create [-h] [--json] [--agent {claude,codex,agy}]\n                       [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                       [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                       [--from-orca ORCA_BOT]\n                       name\n",
+          "help": "usage: deep bot create [-h] [--json] [--agent {claude,codex,agy}]\n                       [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                       [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                       [--from-orca ORCA_BOT]\n                       [--label LABEL] [--role ROLE]\n                       name\n\ncreate a bot (on an existing one: change only the flags given)\n\npositional arguments:\n  name                  any name; one like 비서 is shown as is and gets an id\n                        spelled from it\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --agent {claude,codex,agy}\n                        default claude\n  --model MODEL         claude: sonnet, opus, haiku, fable or claude-*; codex:\n                        a ChatGPT model; agy: a model id (agy models); default\n                        opus (claude), else the engine's own default\n  --effort EFFORT       claude: low..max; codex: minimal..xhigh; agy:\n                        none..max; default medium\n  --workdir WORKDIR     extra work folder (\"\" clears it)\n  --delivery {inbox,push,off}\n                        default push; off archives messages without\n                        notification\n  --soul SOUL           copy this UTF-8 file to SOUL.md (the old one goes to\n                        _trash/)\n  --force               allow changing the user's (inbox) bot from another\n                        bot, inbox -> push while it runs, or a second inbox\n                        bot\n  --from-orca ORCA_BOT  copy SOUL.md, MEMORY.md, memory/ and agent/model from\n                        ~/.orca/bots/<ORCA_BOT> ($HB_ORCA_BOTS), read only;\n                        flags given override\n  --label LABEL         the name people see and may type (\"\" clears it)\n  --role ROLE           the bot's job in one line (\"\" clears it); a new bot\n                        introduces itself with it\n",
+          "usage": "usage: deep bot create [-h] [--json] [--agent {claude,codex,agy}]\n                       [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                       [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                       [--from-orca ORCA_BOT]\n                       [--label LABEL] [--role ROLE]\n                       name\n",
           "args": [
             {
               "name": "name",
@@ -59,14 +59,43 @@
             {
               "name": "from_orca",
               "flag": "--from-orca"
+            },
+            {
+              "name": "label",
+              "flag": "--label"
+            },
+            {
+              "name": "role",
+              "flag": "--role"
             }
           ],
           "fn": "cmd_bot_create",
           "defaults": {}
         },
+        "defaults": {
+          "help": "usage: deep bot defaults [-h] [--json] [--agent {claude,codex,agy}]\n                         [--model MODEL]\n\nmake the two starter bots: helper (talks with you) and scheduler (runs\nautomations). Skips one you already have. Nothing else makes them, so a\nremoved one stays removed\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --agent {claude,codex,agy}\n                        default: the first one installed\n  --model MODEL         default: the engine's\n",
+          "usage": "usage: deep bot defaults [-h] [--json] [--agent {claude,codex,agy}]\n                         [--model MODEL]\n",
+          "args": [
+            {
+              "name": "agent",
+              "flag": "--agent",
+              "choices": [
+                "claude",
+                "codex",
+                "agy"
+              ]
+            },
+            {
+              "name": "model",
+              "flag": "--model"
+            }
+          ],
+          "fn": "cmd_bot_defaults",
+          "defaults": {}
+        },
         "edit": {
-          "help": "usage: deep bot edit [-h] [--json] [--agent {claude,codex,agy}]\n                     [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                     [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                     name\n\nchange an existing bot's settings or soul; regenerates AGENTS.md\n\npositional arguments:\n  name\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --agent {claude,codex,agy}\n  --model MODEL         claude: sonnet, opus, haiku, fable or claude-*; codex:\n                        a ChatGPT model; agy: a model id (agy models)\n  --effort EFFORT       claude: low..max; codex: minimal..xhigh; agy:\n                        none..max\n  --workdir WORKDIR     extra work folder (\"\" clears it)\n  --delivery {inbox,push,off}\n                        off archives messages without notification\n  --soul SOUL           copy this UTF-8 file to SOUL.md (the old one goes to\n                        _trash/)\n  --force               allow changing the user's (inbox) bot from another\n                        bot, inbox -> push while it runs, or a second inbox\n                        bot\n",
-          "usage": "usage: deep bot edit [-h] [--json] [--agent {claude,codex,agy}]\n                     [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                     [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                     name\n",
+          "help": "usage: deep bot edit [-h] [--json] [--agent {claude,codex,agy}]\n                     [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                     [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                     [--label LABEL] [--role ROLE]\n                     name\n\nchange an existing bot's settings or soul; regenerates AGENTS.md\n\npositional arguments:\n  name\n\noptions:\n  -h, --help            show this help message and exit\n  --json                print one JSON envelope instead of text\n  --agent {claude,codex,agy}\n  --model MODEL         claude: sonnet, opus, haiku, fable or claude-*; codex:\n                        a ChatGPT model; agy: a model id (agy models)\n  --effort EFFORT       claude: low..max; codex: minimal..xhigh; agy:\n                        none..max\n  --workdir WORKDIR     extra work folder (\"\" clears it)\n  --delivery {inbox,push,off}\n                        off archives messages without notification\n  --soul SOUL           copy this UTF-8 file to SOUL.md (the old one goes to\n                        _trash/)\n  --force               allow changing the user's (inbox) bot from another\n                        bot, inbox -> push while it runs, or a second inbox\n                        bot\n  --label LABEL         the name people see and may type (\"\" clears it)\n  --role ROLE           the bot's job in one line (\"\" clears it); a new bot\n                        introduces itself with it\n",
+          "usage": "usage: deep bot edit [-h] [--json] [--agent {claude,codex,agy}]\n                     [--model MODEL] [--effort EFFORT] [--workdir WORKDIR]\n                     [--delivery {inbox,push,off}] [--soul SOUL] [--force]\n                     [--label LABEL] [--role ROLE]\n                     name\n",
           "args": [
             {
               "name": "name",
@@ -111,6 +140,14 @@
               "flag": "--force",
               "default": false,
               "count": 0
+            },
+            {
+              "name": "label",
+              "flag": "--label"
+            },
+            {
+              "name": "role",
+              "flag": "--role"
             }
           ],
           "fn": "cmd_bot_edit",

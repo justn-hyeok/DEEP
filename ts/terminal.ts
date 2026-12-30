@@ -133,6 +133,7 @@ export function chat_state(info: Terminal | null) {
   return state
 }
 export function chat_terms(name: string, chat: string | null, check = false): Terminal[] {
+  if (runtime() === 'local') return []
   const r = hc([
     'ls',
     '--all',
@@ -238,11 +239,12 @@ export function untrust_folder(path: string) {
   }
 }
 export const claude_project_dir = (path: string) => join(CLAUDE_PROJECTS, path.replace(/[^A-Za-z0-9]/gu, '-'))
-export function wait_settled(term: string) {
+/** With greeting, a turn that has started counts as settled: the bot is already talking. */
+export function wait_settled(term: string, greeting = false) {
   const end = performance.now() + UP_WAIT * 1000
   for (;;) {
     const st = chat_state(hc_get(term))
-    if (READY.includes(st) || st === 'blocked' || st === 'down' || performance.now() >= end) return st
+    if (READY.includes(st) || st === 'blocked' || st === 'down' || (greeting && st === 'working') || performance.now() >= end) return st
     sleep(.5)
   }
 }
