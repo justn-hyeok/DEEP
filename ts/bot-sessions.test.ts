@@ -25,6 +25,9 @@ function fixture() {
     t5: { ...term, cwd: join(dir, 'other') },
     t6: { ...term, labels: { 'herdr.tab': 'tb2' } },
     t7: { ...term, status: { app: 'claude-code', state: 'idle' } },
+    tc: { ...term, argv: ['/opt/claude.app/Contents/MacOS/claude'], status: { app: 'claude-code', state: 'idle' } },
+    td: { ...term, argv: ['claude'], status: { app: 'claude-code', state: 'blocked' } },
+    te: { ...term, argv: ['claude'], labels: { ...term.labels, 'hb.worker': 'test' }, status: { app: 'claude-code', state: 'idle' } },
     t8: { ...term, state: 'finished' },
     t9: { ...term, fg: ['zsh'] },
     ta: { ...term, labels: { ...term.labels, 'hb.bot': 'asker', 'hb.chat': 'home' } },
@@ -42,13 +45,19 @@ function fixture() {
   return { dir, env, run, send, bot, sent, write, terms, [Symbol.dispose]() { rmSync(dir, { recursive: true, force: true }) } }
 }
 
-test('list and status show only actual matching Codex sessions when the old home is gone', () => {
+test('list and status show only actual matching sessions when the old home is gone', () => {
   using f = fixture()
   delete f.terms.ta
   f.write('state.json', { terms: f.terms })
-  const sessions = [{ terminal: 't1a', status: 'idle' }, { terminal: 't3', status: 'blocked' }]
+  const sessions = [{ terminal: 't1a', status: 'idle' }, { terminal: 't3', status: 'blocked' },
+    { terminal: 'tc', status: 'idle' }, { terminal: 'td', status: 'blocked' }]
   expect(f.run('bot', 'list').data[0]).toMatchObject({sessions, chats: {home: {status: 'down'}}})
   expect(f.run('bot', 'status', 'asker').data.sessions).toEqual(sessions)
+})
+
+test('a hand-started Claude session in the bot tab takes a handoff', () => {
+  using f = fixture()
+  expect(f.send('tc').data).toMatchObject({ terminal: 'tc', pushed: true })
 })
 
 test('manual Codex handoffs work without waking or queuing for an off bot', () => {
@@ -63,7 +72,7 @@ test('manual Codex handoffs work without waking or queuing for an off bot', () =
 
 test('never redirect a blocked, foreign, ambiguous or malformed target', () => {
   using f = fixture()
-  for (const id of ['t2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 'tb', 't0', 'other/t1a', '--help'])
+  for (const id of ['t2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 'tb', 'td', 'te', 't0', 'other/t1a', '--help'])
     expect(f.send(id).ok).toBe(false)
   expect(f.send('t1a', 'status').ok).toBe(false)
   f.bot('other', 'tb1')

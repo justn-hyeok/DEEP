@@ -60,7 +60,7 @@ Herdr 사이드바에서 봇에 마우스를 올리면 SQLite 사용 시 독립 
 
 ## Codex 세션과 결정 기록
 
-이 절은 TypeScript판 `ts/dist/deep`에 적용한다. `deep bot list --json`의 `sessions`는 현재 확인된 Codex 세션 목록이다. `chats.home`은 호환성과 예약 기동을 위해 유지하는 등록 채팅이다. 한 채팅의 종료만으로 봇의 모든 세션이 종료됐다고 판단하지 않는다.
+이 절은 TypeScript판 `ts/dist/deep`에 적용한다. `deep bot list --json`의 `sessions`는 현재 확인된 Codex·Claude Code 세션 목록이다. `chats.home`은 호환성과 예약 기동을 위해 유지하는 등록 채팅이다. 한 채팅의 종료만으로 봇의 모든 세션이 종료됐다고 판단하지 않는다.
 
 봇 설정 `bot.json`에서 `sessionOnly`가 `true`면 봇끼리 업무나 질문을 보낼 때 세션을 지정한다. 먼저 티켓과 작업자 기록을 읽는다. 직접 확인이 필요하면 `deep bot status <봇>`에서 해당 대화를 확인하고 아래처럼 보낸다.
 

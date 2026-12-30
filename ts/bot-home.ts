@@ -23,7 +23,7 @@ You are {name}, a bot that runs in a Herdr terminal ({agent}). This folder is yo
 deep is \`{hb}\`. Always pass \`--from {name}\`. Put message bodies in a file and pass
 \`--body-file\`; never put backticks or $( ) in shell arguments.
 
-- Check tickets and \`{hb} bot status <bot>\` first. Only when needed, address one verified Codex session
+- Check tickets and \`{hb} bot status <bot>\` first. Only when needed, address one live session it lists (Codex or Claude Code)
   with \`{hb} send --from {name} --to <bot> --chat terminal:<id> --type handoff|question --body-file <file>\`.
   Direct messages go only to that session. Use the ticket for results.
 {routing_section}- Bots: \`{hb} bot list\`. Never use \`hc send\` to reach a bot; deep picks the right way.
@@ -75,7 +75,7 @@ export const FROM_ORCA_SECTION = `
 SOUL.md was copied from the Orca bot {orca}. Where SOUL.md or
 files it points to say how to work in Orca, these deep rules replace them:
 
-- Use \`deep send --from {name} --to <bot> --chat terminal:<id> --body-file <file>\` only for a verified Codex session. Keep reports on tickets.
+- Use \`deep send --from {name} --to <bot> --chat terminal:<id> --body-file <file>\` only for a session listed by \`{hb} bot status <bot>\`. Keep reports on tickets.
 - There is no relay bot. Record results on the ticket. For decisions, use the inbox bot
   (\`{hb} bot list\` shows it; it talks to the user); with no inbox bot, ask the user with \`{hb} gate create\`.
 - "Orca 채팅" means the user's chat in the inbox bot. "[사용자 승인]" now means the user's answer to a gate
@@ -105,9 +105,9 @@ export function render_home(bot: Bot) {
   const fields: Record<string,string | undefined> = {
     name, agent, hb: HB_CMD, orca: from_orca, rewrites_line: REWRITES[agent],
     soul_line: soul ? '- SOUL.md says who you are and how you work. Change it only when your owner asks.\n' : '',
-    delivery_line: off ? 'off. Automatic messages are archived. Only a manually targeted Codex session can receive a direct handoff or question.' : inbox ? 'inbox. Nobody types into your terminal. New messages and decisions appear as context on your next prompt (hook)' +
+    delivery_line: off ? 'off. Automatic messages are archived. Only a manually targeted session can receive a direct handoff or question.' : inbox ? 'inbox. Nobody types into your terminal. New messages and decisions appear as context on your next prompt (hook)' +
       (agent === 'claude' ? ', and the status line shows the counts.' : '.') :
-      bot.sessionOnly ? 'push for user and scheduled work. Bots must address a verified Codex session directly. Reports stay on tickets.' :
+      bot.sessionOnly ? 'push for user and scheduled work. Bots must address a verified session directly. Reports stay on tickets.' :
       'push. Messages from bots are pasted into your terminal as <hb ...> blocks. They are not the user.',
     workdir_line: workdir ? `- Your extra work folder is ${workdir}. Read its AGENTS.md / CLAUDE.md before working there.\n` : '',
   }

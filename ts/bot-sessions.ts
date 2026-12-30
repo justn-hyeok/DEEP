@@ -13,15 +13,19 @@ function sessionTab(name: string) {
   return tab
 }
 
+// A bot's tab may also hold sessions the user started by hand in the other engine.
+const PROGRAM: Record<string, string> = { codex: 'codex', 'claude-code': 'claude' }
+
 function inspect(name: string, tab: string, terminal: string, known?: Terminal | null) {
   if (!/^t[a-z0-9]+$/.test(terminal)) return
   const t = known?.address === terminal ? known : hc_get(terminal), labels = t?.labels
   if (!t || t.address !== terminal || t.cwd !== p(name) || labels?.['herdr.tab'] !== tab ||
       labels['hb.worker'] || (labels['hb.bot'] && labels['hb.bot'] !== name) ||
       (labels['hb.chat'] && labels['hb.chat'] !== 'home') ||
-      t.status?.app !== 'codex' || basename(t.foreground?.argv?.[0] || '') !== 'codex') return
+      !Object.hasOwn(PROGRAM, t.status?.app ?? '') ||
+      basename(t.foreground?.argv?.[0] || '') !== PROGRAM[t.status!.app!]) return
   if (Object.values<Row>(read_json(p('_workers.json'), {})).some(w => w.terminal === terminal)) return
-  return { terminal, status: chat_state(t), started: t.created_ms, pid: t.foreground.pid }
+  return { terminal, app: t.status!.app, status: chat_state(t), started: t.created_ms, pid: t.foreground.pid }
 }
 
 // Reuse the terminal list and home lookup only within one read command. Sends always query afresh.
@@ -39,7 +43,7 @@ export function sessionReader() {
       })
       if (protect) {
         const registered = load_bot(name).chats.home.terminal
-        const candidates = verified.filter(s => Number.isSafeInteger(s.started) && s.started > 0 &&
+        const candidates = verified.filter(s => s.app === 'codex' && Number.isSafeInteger(s.started) && s.started > 0 &&
           Number.isSafeInteger(s.pid) && s.pid > 1)
         const main = candidates.find(s => s.terminal === registered) ??
           candidates.sort((a,b) => a.started - b.started || a.terminal.localeCompare(b.terminal))[0]
