@@ -8,7 +8,9 @@ import { agent_gone, hc_get, hc_json, herdr_app } from './terminal'
 
 // A shared Codex daemon can inherit the terminal of an unrelated client.
 export function workerController(bot: string): string | undefined {
-  const { CODEX_THREAD_ID: thread, HC_TERMINAL_ID: direct, HB_BOT: caller } = process.env
+  const { CODEX_THREAD_ID: thread, HC_TERMINAL_ID: direct, HB_BOT: caller, CLAUDECODE } = process.env
+  // Claude runs tools inside its own terminal, so a hand-started session needs no bot label.
+  const claude = !thread && !caller && CLAUDECODE === '1'
   const candidates = new Set<string>()
   if (direct && /^t[a-z0-9]+$/.test(direct)) candidates.add(direct)
   try {
@@ -18,13 +20,13 @@ export function workerController(bot: string): string | undefined {
           if (/^t[a-z0-9]+$/.test(t.address)) candidates.add(t.address)
         }
       }
-    } else if (caller !== bot) return
+    } else if (caller !== bot && !claude) return
     const matches = [...candidates].filter(address => {
       const info = hc_get(address)
       if (!info || info.address !== address || agent_gone(info)) return false
       const labels = info.labels
       if (labels['hb.worker'] || (labels['hb.bot'] ? labels['hb.bot'] !== bot : info.cwd !== p(bot))) return false
-      if (!thread) return labels['hb.bot'] === bot
+      if (!thread) return labels['hb.bot'] === bot || (claude && basename(info.foreground?.argv?.[0] ?? '') === 'claude')
       const id = labels['revive.session'] ?? session(info)
       return (id ?? labels['hb.thread']) === thread && (!labels['hb.thread'] || labels['hb.thread'] === thread)
     })

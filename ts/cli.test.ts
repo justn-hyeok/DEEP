@@ -489,6 +489,22 @@ test('Spaces records a direct bot terminal but refuses a different bot', () => {
   expect(f.start('beta').controller).toBeUndefined()
 }, 15000)
 
+test('a hand-started Claude session owns its workers under the name other Macs use', () => {
+  using f = workerProject({HB_BOT:'',CLAUDECODE:'1',HC_TERMINAL_ID:'t9'})
+  writeFileSync(join(f.dir,'bots','_config.json'), JSON.stringify({max_workers_per_bot:4,machine:'office'}))
+  const mine = {state:'live', name:null, argv:['/x/claude'], foreground:{argv:['/x/claude'],pid:1}, cwd:join(f.dir,'bots','owner'), labels:{}}
+  writeFileSync(f.state, JSON.stringify({next:1,terms:{t9:mine}}))
+  const a = f.start('alpha')
+  expect(a.controller).toBe('t9')
+  expect(f.read().terms[a.terminal].labels['hb.controller']).toBe('office/t9')
+  const state = f.read()
+  state.terms.t9.cwd = f.dir
+  writeFileSync(f.state,JSON.stringify(state))
+  const b = f.start('beta')
+  expect(b.controller).toBeUndefined()
+  expect(b.warning).toContain(`hc label ${b.terminal} hb.controller=office/tN`)
+}, 15000)
+
 test('Spaces creates one checkout and two independent worker tabs, preserving reporting', () => {
   using f = workerProject()
   const a = f.start('alpha', 'local hb ticket k1215095309-abcdef'), b = f.start('beta')

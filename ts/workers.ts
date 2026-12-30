@@ -236,6 +236,12 @@ export function cmd_worker_start(a: Args<'cmd_worker_start'>) {
     try { if (!worker_info(name, rec)) assignment(name, rec, 'stopped') }
     catch (err) { warning += ' · ' + String(err) }
   }
+  if (!warning && !local && !controller && (process.env.CODEX_THREAD_ID || process.env.CLAUDECODE === '1')) {
+    const thread = process.env.CODEX_THREAD_ID
+    warning = `your session was not identified, so ${name} is not shown under it. With tN as your own terminal (hc ls): ` +
+      (thread ? `hc label tN hb.thread=${thread} (once per session), then ` : '') +
+      `hc label ${rec.terminal} hb.controller=${controllerLabel('tN')}`
+  }
   if (rec.bindingWarning) warning = rec.bindingWarning
   say(`worker ${name}: ${rec.terminal} in ${wt}, ${status}`)
   if (warning) console.error(`deep: warning: ${warning}`)
