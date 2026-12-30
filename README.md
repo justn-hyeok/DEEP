@@ -2,7 +2,21 @@
 
 터미널에서 AI 에이전트에게 작업을 맡기고, 진행 중인 워커와 사람이 결정할 일을 한곳에서 확인한다. CLI만 쓰거나 Herdr에 봇 목록과 워커 트리를 붙여 쓸 수 있다. 계속 개선 중이다.
 
-## 첫 실행
+## 설치
+
+Apple Silicon 맥과 Linux x64에서 쓴다.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/justn-hyeok/DEEP/main/install.sh | sh
+deep --version
+deep update          # 새 버전 설치
+```
+
+`~/.local/bin/deep`에 설치하고 직전 실행 파일은 `deep.old`로 남긴다. 다른 폴더에 두려면 `sh` 앞에 `DEEP_INSTALL_DIR=<폴더>`를 붙인다. Herdr가 없는 기기에 처음 설치하면 단독 실행으로 설정한다. 나중에 Herdr를 쓰려면 `~/.agents/bots/_config.json`의 `runtime`을 `herdr`로 바꾼다. 삭제할 때는 `deep daemon stop` 뒤 두 파일을 지운다. 봇 데이터는 `~/.agents/bots`에 남는다.
+
+`deep update`는 v0.3.0부터 쓸 수 있다. 그 전 버전은 설치 명령을 다시 실행한다. Herdr 모드는 따로 업데이트한다.
+
+## 소스에서 실행
 
 Bun 1.4.4로 검증했다. 아래 명령은 레포 루트에서 실행한다.
 
@@ -21,7 +35,8 @@ Codex에 로그인한 뒤 새 봇과 독립 대화를 열 수 있다. 기본 데
 deep bot create my-bot --agent codex
 deep talk my-bot
 deep session list
-deep board
+deep board           # 봇, 업무, 결정 대기
+deep board --html    # 브라우저에서 볼 화면
 ```
 
 Herdr 탭을 열려면 Herdr와 hc가 필요하다. 봇 실행은 엔진의 작업 폴더 신뢰 설정을 바꿀 수 있다. 예약 명령은 사용자 권한으로 실행된다. [명령과 운영 안내](docs/commands.md)에서 설정과 삭제 절차를 확인한다.

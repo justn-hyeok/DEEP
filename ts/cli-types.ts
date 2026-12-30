@@ -76,5 +76,6 @@ export type Commands = {
   cmd_split_accept: { sub: 'accept'; id: string }
   cmd_split_brief: { sub: 'brief'; id: string }
   cmd_split_list: { sub: 'list' }
+  cmd_update: { check: boolean }
 }
 export type Args<K extends keyof Commands> = Commands[K]

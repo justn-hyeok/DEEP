@@ -11,6 +11,7 @@ import * as split from './split'
 import * as workers from './workers'
 import * as recovery from './recovery'
 import * as automations from './automations'
+import { cmd_update, version } from './update'
 
 function cmd_runtime() {
   const backend = runtime()
@@ -20,7 +21,7 @@ function cmd_runtime() {
   return data
 }
 
-const handlers = { cmd_ui_batch, cmd_talk, cmd_session, cmd_board, cmd_storage, cmd_runtime, ...bots, ...messages, ...tasks, ...workers, ...split, ...automations, ...recovery }
+const handlers = { cmd_ui_batch, cmd_talk, cmd_session, cmd_board, cmd_storage, cmd_runtime, cmd_update, ...bots, ...messages, ...tasks, ...workers, ...split, ...automations, ...recovery }
 const commands: Record<string, unknown> = handlers satisfies {
   [K in keyof Commands]: (args: Commands[K]) => unknown
 }
@@ -31,6 +32,10 @@ const aliases = new Map<string,string[]>([
 ])
 const argv=process.argv.slice(2)
 const at=argv.findIndex(arg=>arg!=='--json')
+if (['--version','-V'].includes(argv[at])) {
+  console.log(JSON_OUT ? JSON.stringify({ok:true,data:{version}}) : version)
+  process.exit(0)
+}
 if (!argv.length || ['--help','-h'].includes(argv[at])) {
   console.log('D.E.E.P. · Herdr 에이전트 관제\n')
   for (const [name,cmd] of aliases) console.log('  deep '+name.padEnd(10)+cmd.join(' '))
