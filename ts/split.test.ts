@@ -251,7 +251,7 @@ test('sidebar click starts once, ticket opens inline and navigation is click-onl
   const terms = () => Object.entries(f.state.terms).map(([address,t]) => ({...t,address,status:t.status.state}))
   mock.module('gpui-kit',()=>({View:class {},div:element}))
   mock.module('gpui-base',()=>({v_flex:element,h_flex:element,InputState:{},Input:{},Avatar:{},AvatarImage:{},AvatarFallback:{},Popup:{}}))
-  mock.module('herdr',()=>({terminals:terms,spaces:()=>f.state.spaces,agents:()=>terms(),layout:()=>({}),
+  mock.module('herdr',()=>({openOverlay(){},closeOverlay(){},terminals:terms,spaces:()=>f.state.spaces,agents:()=>terms(),layout:()=>({}),
     props:null,exec:null,hc:null,focused:null,appHome:null,readTextFile:null,watchFolder:null,theme:null,checking:null,
     setAgentOrder:null,window:null,shared:()=>({}),setShared:null,settings:null,home:null,
     run:(name:string,args:any)=>jumps.push([name,args])}))
