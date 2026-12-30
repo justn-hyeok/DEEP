@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 function fixture() {
   const home = mkdtempSync(join(tmpdir(), 'hb-board-'))
@@ -18,19 +18,39 @@ function fixture() {
       console.log(JSON.stringify(boardData()))
     `)
   }
-  const write = (name: string, data: unknown) => writeFileSync(join(home, name), Array.isArray(data)
+  const write = (name: string, data: unknown) => {
+    mkdirSync(dirname(join(home, name)), { recursive: true })
+    writeFileSync(join(home, name), Array.isArray(data)
     ? data.map(r => JSON.stringify(r) + '\n').join('') : JSON.stringify(data))
+  }
   return { home, read, write, migrate: () => run('main.ts', '--json', 'storage', 'migrate'),
     [Symbol.dispose]() { rmSync(home, { recursive: true, force: true }) } }
 }
 
 test('empty board and stale heartbeat need no live daemon', () => {
   using f = fixture()
-  expect(f.read()).toMatchObject({ storage: 'json', runtime: 'local', tickets: [], gates: [], workers: [],
+  expect(f.read()).toMatchObject({ storage: 'json', runtime: 'local', bots: [], tickets: [], gates: [], workers: [],
     automations: [], pending: 0, daemon: { state: 'down', lastTick: null } })
   const lastTick = '2000-01-01T00:00:00Z'
   f.write('_daemon.json', { pid: process.pid, last_tick: lastTick, tick: 20 })
   expect(f.read().daemon).toEqual({ state: 'stale', lastTick })
+})
+
+test('bots are listed without Herdr, with their open work and without private settings', () => {
+  using f = fixture()
+  const hidden = 'PRIVATE_MARKER'
+  const task = { owner: 'writer', title: 'x', status: 'doing', note: '', deps: [] }
+  f.write('writer/bot.json', { name: 'writer', displayName: 'Writer', agent: 'codex', model: 'm1', automationBot: true, workdir: hidden, chats: { home: { terminal: hidden } } })
+  mkdirSync(join(f.home, 'odd'))
+  writeFileSync(join(f.home, 'odd/bot.json'), '{')
+  f.write('_tasks.jsonl', [{ ...task, id: 'a', worker_runs: { w: { runId: 'r', terminal: 't1', state: 'running' } } },
+    { ...task, id: 'b', status: 'done' }, { ...task, id: 'c', status: 'todo', done_means: '알림 확인 완료' }])
+  f.write('_workers.json', { w: { bot: 'writer', ticket: 'a', runId: 'r', terminal: 't1' } })
+  const { bots } = f.read()
+  expect(JSON.stringify(bots)).not.toContain(hidden)
+  expect(bots.find((b: { name: string }) => b.name === 'writer')).toEqual(
+    { name: 'writer', label: 'Writer', agent: 'codex', model: 'm1', open: 1, running: 1, broken: false })
+  expect(bots.find((b: { name: string }) => b.name === 'odd')).toMatchObject({ broken: true })
 })
 
 test('JSON and SQLite show the same bounded public fields and current bindings', () => {

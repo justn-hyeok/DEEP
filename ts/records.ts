@@ -18,6 +18,7 @@ export type Bot = {
   from_orca?: string
   sessionOnly?: boolean
   automationBot?: boolean
+  displayName?: string
   splitHome?: string
   workerReportSink?: string
 }

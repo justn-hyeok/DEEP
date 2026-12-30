@@ -10,7 +10,7 @@ const labels:Record<string,string> = {
   todo:'할 일', doing:'진행 중', waiting:'대기', blocked:'막힘', done:'완료',
   running:'실행 중', stale:'응답 지연', down:'응답 없음', unknown:'미확인', pending:'확인 필요',
   never:'기록 없음', failed:'실패', lost:'유실', stopped:'중단', delivered:'전달됨', queued:'전달 대기',
-  ok:'성공', archived:'보관', review:'검토 요청', missed:'시각 경과', skipped:'건너뜀', unverified:'미확인'
+  bot:'봇', broken:'설정 오류', ok:'성공', archived:'보관', review:'검토 요청', missed:'시각 경과', skipped:'건너뜀', unverified:'미확인'
 }
 const label = (s:string)=> Object.hasOwn(labels,s) ? labels[s] : s
 const time = (v:string|null) => v && Number.isFinite(Date.parse(v)) ?
@@ -67,9 +67,10 @@ export function renderBoard(d:Data) {
 </style></head><body><main><header><h1>D.E.E.P. <small>작업 관제</small></h1><div><time datetime="${escape(d.at)}">${time(d.at)} KST 기준</time><small id="fresh">기본 화면 자동 갱신</small></div><button id="refresh">↻ 새로고침</button></header>
 <section class="strip"><div><small>데몬 신호 · ${escape(d.runtime)} / ${escape(d.storage)}</small><strong class="${d.daemon.state==='running'?'ok':'warn'}">${escape(label(d.daemon.state))} · ${time(d.daemon.lastTick)}</strong></div><div><small>열린 업무</small><strong>${work.length}건</strong></div><div><small>미확인 실행</small><strong>${d.pending}건</strong></div><div><small>최근 실패한 활성 예약</small><strong>${issues}건</strong></div></section>
 <div class="stats">${['blocked','waiting','doing','todo'].map(s=>tab('work',label(s),stat(s),s)).join('')}</div>
-<nav aria-label="장부 선택">${tab('work','업무',work.length)}${tab('gate','결정 필요',d.gates.length)}${tab('worker','작업자 배정',d.workers.length)}${tab('auto','예약',d.automations.length)}${tab('notice','알림',tickets.filter(t=>t.notice && t.status!=='done').length)}${tab('done','최근 완료',tickets.filter(t=>t.status==='done').length)}</nav>
+<nav aria-label="장부 선택">${tab('work','업무',work.length)}${tab('bot','봇',d.bots.length)}${tab('gate','결정 필요',d.gates.length)}${tab('worker','작업자 배정',d.workers.length)}${tab('auto','예약',d.automations.length)}${tab('notice','알림',tickets.filter(t=>t.notice && t.status!=='done').length)}${tab('done','최근 완료',tickets.filter(t=>t.status==='done').length)}</nav>
 <section><div class="line"><input aria-label="현재 목록 검색" type="search" placeholder="제목, 담당자, ID 검색"><button id="reset">초기화</button><small id="count" aria-live="polite">${work.length}건</small></div>
 ${tickets.map(t=>row(t.status==='done'?'done':t.notice?'notice':'work',t.status,t.title,t.id,t.owner,t.updated)).join('')}
+${d.bots.map(b=>row('bot',b.broken?'broken':'bot',b.label,[b.agent,b.model].filter(Boolean).join(' · '),`업무 ${b.open} · 작업자 ${b.running}`,null)).join('')}
 ${d.gates.map(g=>row('gate','waiting',g.title,g.id,g.to,null)).join('')}
 ${d.workers.map(w=>row('worker',w.state,w.name,w.ticket,w.owner,null)).join('')}
 ${d.automations.map(a=>row('auto',a.result,a.name,'최근 실행',a.enabled?'활성':'꺼짐',a.at)).join('')}
@@ -105,6 +106,7 @@ export function cmd_board(a:Args<'cmd_board'>) {
   const d=boardData()
   say('D.E.E.P.',d.runtime,d.storage,'·',label(d.daemon.state),'·',d.at)
   say('결정 대기',d.gates.length,'· 미확인 실행',d.pending,'· 예약',d.automations.length)
+  for(const b of d.bots) say(label(b.broken?'broken':'bot'),b.name,b.agent,'· 업무',b.open,'· 작업자',b.running)
   for(const t of d.tickets.filter(t=>!t.notice && t.status!=='done')) say(label(t.status),t.id,escape(t.owner),escape(t.title))
   return d
 }

@@ -1,7 +1,7 @@
 import type { Workers, Automations, Run, Heartbeat } from './records'
 import { existsSync } from 'node:fs'
 import { noticeFilter, type Task } from './tasks'
-import { HbError, ledgerTransaction, p, read_json, read_jsonl, runtime } from './core'
+import { HbError, bot_names, ledgerTransaction, load_bot, p, read_json, read_jsonl, runtime } from './core'
 
 const text = (value: unknown) => typeof value === 'string' ? value : ''
 const time = (value: string) => Date.parse(value) || 0
@@ -41,6 +41,15 @@ function snapshot() {
   const gates = read_jsonl(p('_gates.jsonl')).filter(g => g.status === 'open')
     .map(g => ({ id: text(g.id), title: text(g.title), to: text(g.to) }))
 
+  const bots = bot_names().map(name => {
+    const open = rows.filter(t => t.owner === name && !t.notice && t.status !== 'done').length
+    const running = workers.filter(w => w.owner === name && w.state === 'running').length
+    try {
+      const bot = load_bot(name)
+      return { name, label: text(bot.displayName) || name, agent: text(bot.agent), model: text(bot.model), open, running, broken: false }
+    } catch { return { name, label: name, agent: '', model: '', open, running, broken: true } }
+  })
+
   const autos = read_json<Automations>(p('_automations.json'), {})
   const latest = new Map<string, Run>()
   let pending = 0
@@ -56,7 +65,7 @@ function snapshot() {
     return { name, enabled: au.enabled !== false, result: text(last?.result) || 'never', at: text(last?.started) }
   })
   return { at: now.toISOString(), runtime: runtime(), storage: existsSync(p('.deep-store', 'ledger.sqlite')) ? 'sqlite' : 'json',
-    daemon: heartbeat(now.getTime()), tickets, gates, workers, automations, pending }
+    daemon: heartbeat(now.getTime()), bots, tickets, gates, workers, automations, pending }
 }
 
 export function boardData() {
