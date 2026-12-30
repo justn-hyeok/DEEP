@@ -22,8 +22,10 @@ config.json에 더 넣을 수 있는 값:
 | localHost, hostNames | Agents에 보일 기기 이름. localHost는 이 맥, hostNames는 `{"server": "빌드 서버"}`처럼 다른 기기 |
 | discoveryHosts | 하위 에이전트까지 찾아볼 다른 기기 별칭 목록 |
 | self | 봇이 있는 맥에서 이 맥을 부르는 이름. machine을 적은 맥에서만 쓴다 |
-| colors | 봇별 색. `{"my-bot": ["#FF3838", "#FF8080"]}`처럼 띠와 글자 색을 적는다 |
+| colors | 봇별 색. 적지 않으면 이름에 따라 정해진다. `{"my-bot": ["#FF3838", "#FF8080"]}`처럼 띠와 글자 색을 적는다 |
 | botTabs | 다른 기기에 사는 봇을 보여 줄 로컬 탭 이름. `{"my-bot": "탭 이름"}` |
+
+봇은 D.E.E.P. 옆 `+`로 만들고, 봇 위에 마우스를 올려 나온 창의 `✎` 줄에서 고치거나 지운다. 사진은 그 맥의 `xforce-side/avatars/<id>.png`에 복사된다.
 
 예약과 알림만 맡는 봇은 해당 bot.json에 `"automationBot": true`를 적으면 목록 맨 아래에 고정된다.
 
