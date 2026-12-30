@@ -15,11 +15,11 @@ function botColor(bot) {
   if (!bot) return null;
   return shared("xforce.botColors")?.[bot]?.[0] ?? colors[[...bot].reduce((h,c)=>(h*31+c.codePointAt(0))>>>0,0)%4];
 }
-function hostOf(k,a,spaces,local="로컬") {
+function hostOf(k,a,spaces,local="로컬",names) {
   const address = k.address;
   const space=spaces?.find(s=>s.id===(a?.space || k.labels?.["herdr.space"]));
   const remote=address.includes("/") ? address.split("/")[0] : k.machine || space?.machine;
-  return remote ? remote : local;
+  return remote ? names?.[remote] || remote : local;
 }
 function attachThreads(data,snapshot) {
   if (snapshot?.discovery) {
@@ -140,7 +140,7 @@ export function monitorEntries(view,t,data) {
     const id=q.term.address, key="ask-"+id;
     add(key,30,()=>line(key,30).bg("#382B20").text_color("#FFCC8B")
       .on_click(()=>run(agents.has(id)?"agent.focus":"terminal.peek",{terminal:id}))
-      .child(text([hostOf(q.term,agents.get(id),data.sp,view.localHost),state(q.term)==="error"?"! 오류":"? 응답 필요",q.bot,workText(q.term.name)||engine(q.term),id].filter(Boolean).join(" · "))));
+      .child(text([hostOf(q.term,agents.get(id),data.sp,view.localHost,view.hostNames),state(q.term)==="error"?"! 오류":"? 응답 필요",q.bot,workText(q.term.name)||engine(q.term),id].filter(Boolean).join(" · "))));
   }
   add("wm",26,()=>line("wm",26).text_color(t.muted).text_size(11).on_click(fold("wm")).child(arrow("wm"))
     .tooltip("접으면 기존 Agents 목록으로 전환")
@@ -191,7 +191,7 @@ export function monitorEntries(view,t,data) {
     const k=node.term,id=k.address,key="wm-"+id,a=agents.get(id),chat=chats.get(id);
     const inner=k.internal;
     const label=inner ? (!k.parent?"부모 미확인 · ":"")+inner.role.replaceAll("_"," ") : labelsById.get(id);
-    const host=hostOf(k,a,data.sp,view.localHost)+(k.target?" → "+k.target:"");
+    const host=hostOf(k,a,data.sp,view.localHost,view.hostNames)+(k.target?" → "+(view.hostNames?.[k.target] || k.target):"");
     const selected=id===data.shown;
     const name=inner ? inner.engine || "Codex" : chat?.model || engine(k);
     const since=a?.since || k.status_ms;

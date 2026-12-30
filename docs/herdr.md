@@ -19,6 +19,8 @@ config.json에 더 넣을 수 있는 값:
 
 | 키 | 뜻 |
 | --- | --- |
+| localHost, hostNames | Agents에 보일 기기 이름. localHost는 이 맥, hostNames는 `{"server": "빌드 서버"}`처럼 다른 기기 |
+| discoveryHosts | 하위 에이전트까지 찾아볼 다른 기기 별칭 목록 |
 | self | 봇이 있는 맥에서 이 맥을 부르는 이름. machine을 적은 맥에서만 쓴다 |
 | colors | 봇별 색. `{"my-bot": ["#FF3838", "#FF8080"]}`처럼 띠와 글자 색을 적는다 |
 | botTabs | 다른 기기에 사는 봇을 보여 줄 로컬 탭 이름. `{"my-bot": "탭 이름"}` |

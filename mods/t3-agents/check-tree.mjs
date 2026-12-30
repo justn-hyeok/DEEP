@@ -106,6 +106,7 @@ assert.equal(host(t("t1"),null,[],"office"),"office");
 assert.equal(host(t("home/t1")),"home");
 assert.equal(host(t("server/t1")),"server");
 assert.equal(host(t("other/t1")),"other");
+assert.equal(host(t("server/t1"),null,[],"로컬",{server:"빌드 서버"}),"빌드 서버");
 const roots=[{id:"root",name:"Herdr 설정",cwd:"/bots",uniqueName:1}];
 const term=t("a",null,{title:"⠋ Herdr 설정 | bots",cwd:"/bots",program:{key:"codex"}});
 assert.equal(bind(roots,[term],[]).get("root"),"a");

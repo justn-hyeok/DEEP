@@ -47,6 +47,7 @@ export function watchThreads(view,cx) {
         const path=appHome()+"/mods/xforce-side/config.json";
         const cfg=JSON.parse(await readTextFile(path) || "{}");
         view.localHost=cfg.localHost || "로컬";
+        view.hostNames=cfg.hostNames;
         const allowed=new Set([cfg.machine,cfg.remote,...(Array.isArray(cfg.discoveryHosts)?cfg.discoveryHosts:[])]);
         const hosts=[null,...new Set(terminals().filter(t=>t.state==="live" && t.address.includes("/"))
           .map(t=>t.address.split("/")[0]).filter(h=>allowed.has(h) && /^[a-zA-Z0-9][\w.-]*$/.test(h)))];
