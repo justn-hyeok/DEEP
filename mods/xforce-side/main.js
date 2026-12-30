@@ -6,11 +6,11 @@ import { openConversation, conversationLabel } from "./conversations.js";
 // orca-side: one sidebar in the Orca style. Top to bottom: 결정 대기 (deep needs-you not tied to a ticket), 봇 (deep bot list),
 // 프로젝트 (herdr-board's repo tree), 에이전트 (non-bot agents by state), 예약 (deep automations), 최근 활동 (deep task recent).
 // Tickets live in the right panel (herdr-board). Only clicks change deep state or move focus.
-import { purpose, savePurpose } from "./purpose.js";
-import { botColors, botRequest, roleOf } from "./bot-form.js";
+import { botColors, roleOf } from "./bot-form.js";
+import { BotDialog } from "./bot-dialog.js";
 import { View, div } from "gpui-kit";
-import { v_flex, h_flex, Avatar, AvatarImage, AvatarFallback, InputState, Input, Popup } from "gpui-base";
-import { props, exec, hc, focused, home, appHome, readTextFile, watchFolder, theme, run, checking, spaces, agents, terminals, setAgentOrder, window, shared, setShared, layout, settings } from "herdr";
+import { v_flex, h_flex, Avatar, AvatarImage, AvatarFallback, Popup } from "gpui-base";
+import { props, exec, hc, focused, home, appHome, readTextFile, watchFolder, theme, run, checking, spaces, agents, terminals, setAgentOrder, window, shared, setShared, layout, settings, openOverlay } from "herdr";
 import { Projects, botLabel, botRef } from "./projects.js";
 import * as fs from "fs/promises";
 import { linkedTicket, jobUpdates, spaceJobs } from "./jobs.js";
@@ -74,6 +74,11 @@ const findNode = (n, id) => { if (!n) return null; if (n.id === id) return n; fo
 
 export default class OrcaSide extends View {
   init(_props, cx) {
+    if (props()?.form) {
+      this.cfg = props().cfg;
+      this.dialog = new BotDialog(props(), (args) => this.hb(args));
+      return;
+    }
     this.only = props()?.only ?? null; // "bots": just 결정 대기 and 봇, for a layout that has its own projects and agents (herdr-t3)
     this.tasks = [];
     this.bots = [];
@@ -101,19 +106,7 @@ export default class OrcaSide extends View {
     this.cfg = { home: home() + "/.agents/bots", hb_bin: "deep" };
     this.projects = null; // the 프로젝트 section, once the config is read
     this.avatars = new Set();
-    this.adding = null; // engine picked in the bot form while it is open
-    this.editing = null; // the bot the form changes; null makes a new one
-    this.more = false;
-    this.removing = false;
-    this.note = null;
-    this.creating = false;
-    this.botName = InputState.new({ placeholder: "예: 비서" });
-    this.botPurpose = InputState.new({ placeholder: "예: 아침마다 일정을 정리해 알려 주기" });
-    this.botModel = InputState.new({ placeholder: "예: opus" });
-    this.botFolder = InputState.new({ placeholder: "예: ~/Dev/my-app" });
-    this.botPhoto = InputState.new({ placeholder: "예: ~/Pictures/bot.png" });
-    this.botName.on("submit", () => this.botPurpose.focus());
-    this.botPurpose.on("submit", (_e,cx) => this.saveBot(cx));
+    this.starting = false; // the starter bots are being made
     if (checking()) {
       this.only = "bots";
       this.quickOpen = true;
@@ -137,7 +130,6 @@ export default class OrcaSide extends View {
           (q.automation == null && typeof q.skill === "string" && /^\/[^\s\x00-\x1f]+$/.test(q.skill)) ||
           (q.skill == null && typeof q.automation === "string" && /^[\w][\w.-]*$/.test(q.automation))));
       cx.notify();
-      try { this.avatars = new Set((await fs.readdir(`${appHome()}/${MOD}/avatars`)).map((f) => f.replace(/\.png$/, ""))); } catch {}
       if (!this.only) {
         this.projects = new Projects((args) => this.hb(args), this.cfg);
         this.projects.start(cx);
@@ -202,6 +194,7 @@ export default class OrcaSide extends View {
 
   async refresh(cx) {
     const version = ++this.loadVersion, opened = this.detail;
+    try { this.avatars = new Set((await fs.readdir(`${appHome()}/${MOD}/avatars`)).map((f) => f.replace(/\.png$/, ""))); } catch {}
     try {
       // Access the small deep registry directly; worker-list also runs git status on every worktree.
       let registryError = null, workerRegistry = this.workerRegistry;
@@ -299,7 +292,7 @@ export default class OrcaSide extends View {
     const loose = needsByBot(this.needs, this.bots).loose.length;
     const autos = this.autos.length ? 24 + (this.autosOpen ? this.autos.length * 26 : 0) : 0;
     const quick = this.quick.length ? 24 + (this.quickOpen ? this.quick.length * 26 : 0) : 0;
-    const px = 36 + this.bots.reduce((n,b) => n + 28 * (b.conversations ?? []).filter(s => s.unread).length,0) + Math.max(1, this.bots.length) * 53 + autos + quick + (this.adding ? (this.editing ? 226 : 250) + (this.more ? 262 : 0) : 0) + (this.note ? 28 : 0) + loose * 110 + 8;
+    const px = 36 + this.bots.reduce((n,b) => n + 28 * (b.conversations ?? []).filter(s => s.unread).length,0) + Math.max(1, this.bots.length) * 53 + autos + quick + loose * 110 + 8;
     if (px === this.fitted) return;
     this.fitted = px;
     const stack = findNode(layout(), "tools"); // herdr-t3: bots·accounts·transcripts share one stack, one shown at a time
@@ -420,162 +413,27 @@ export default class OrcaSide extends View {
     run("layout.resize", { id: "tools", px });
   }
 
-  openEdit(b,cx) {
-    if (this.creating) return;
-    this.fly=null;
-    this.error=null;
-    this.editing=b;
-    this.adding=b.agent ?? "claude";
-    this.more=false;
-    this.removing=false;
-    this.botName.set_value(botLabel(b));
-    this.botPurpose.set_value(roleOf(this.cfg,b));
-    this.botModel.set_value(b.model ?? "");
-    this.botFolder.set_value(b.workdir ?? "");
-    this.botPhoto.set_value("");
-    this.botPurpose.focus();
-    this.fit();
-    cx.notify();
-  }
-
-  toggleAdd(cx) {
-    if (this.creating) return;
-    this.adding = this.adding ? null : "claude";
-    this.editing=null;
-    this.more=false;
-    this.removing=false;
-    this.note=null;
-    if (this.error?.startsWith("봇")) this.error = null;
-    for (const field of [this.botName,this.botPurpose,this.botModel,this.botFolder,this.botPhoto]) field.set_value("");
-    if (this.adding) this.botName.focus();
-    this.fit();
-    cx.notify();
-  }
-
-  /** Makes a bot and starts it, or saves the open one. deep spells the id of a name like 비서. */
-  async saveBot(cx) {
-    if (!this.adding || this.creating) return;
-    const was = this.editing;
-    let request;
-    try {
-      const taken = this.botName.value().trim();
-      // deep bot create changes a bot that exists, so a new one must never reach it with a name in use.
-      if (this.bots.some((b) => b !== was && b.name !== was?.name && (b.name === taken || botLabel(b) === taken))) throw Error(`이름 ${taken}은 이미 있어요`);
-      request = botRequest(was, { label: this.botName.value(), role: this.botPurpose.value(),
-        agent: this.adding, model: this.botModel.value(), workdir: this.botFolder.value(), photo: this.botPhoto.value() }, home());
-    } catch (e) { this.error = "봇 " + e.message; return cx.notify(); }
-    this.creating = true;
-    this.error = this.note = null;
-    cx.notify();
-    let step = was ? "봇 저장 실패 · " : "봇 만들기 실패 · ";
-    try {
-      const bot = request.args ? await this.hb(request.args) : was;
-      // The job now lives with the bot; drop the note this Mac kept for it.
-      if (was && purpose(this.cfg,was.name)) savePurpose(this.cfg,was.name,"");
-      if (request.photo) {
-        step = "봇은 저장했지만 사진을 넣지 못했어요 · ";
-        await this.savePhoto(bot.name,request.photo);
-      }
-      this.creating = false;
-      this.toggleAdd(cx);
-      if (!was) {
-        step = "봇은 만들었지만 켜지 못했어요 · ";
-        this.creating = true;
-        await this.load(cx);
-        await this.hb(["bot", "up", bot.name]);
-      } else if (bot.restart_needed) this.note = `${botLabel(bot)}: 껐다 켜면 새 설정으로 돌아요`;
-    } catch (e) { this.error = step + (e instanceof Error ? e.message : String(e)); }
-    this.creating = false;
-    const failure = this.error;
-    await this.load(cx);
-    if (failure) this.error = failure;
-    cx.notify();
-  }
-
-  async savePhoto(name, photo) {
-    const dir = `${appHome()}/${MOD}/avatars`;
-    await fs.mkdir(dir, { recursive: true });
-    const r = await exec("/bin/cp", [photo, `${dir}/${name}.png`]);
-    if (r.code !== 0) throw new Error(r.stderr.trim() || photo);
-    this.avatars.add(name);
-  }
-
-  /** deep keeps the folder in _trash, so deep bot restore brings it back. */
-  async removeBot(cx) {
-    const b = this.editing;
-    if (!b || this.creating) return;
-    if (!this.removing) { this.removing = true; return cx.notify(); }
-    this.creating = true;
-    cx.notify();
-    let failure = null;
-    try { await this.hb(["bot", "remove", b.name, "--force"]); }
-    catch (e) { failure = "봇 지우기 실패 · " + (e instanceof Error ? e.message : String(e)); }
-    this.creating = false;
-    if (failure) this.error = failure;
-    else {
-      this.toggleAdd(cx);
-      this.note = `${botLabel(b)} 지움 · 되살리기: deep bot restore ${b.name}`;
-    }
-    await this.load(cx);
-    if (failure) this.error = failure;
+  /** New bot, or the one to change, in the middle of the window (bot-dialog.js). */
+  openBot(b, cx) {
+    this.fly = null;
+    openOverlay({ mod: "xforce-side", kind: "dialog", modal: true, width: 480,
+      props: { form: true, cfg: this.cfg, bot: b, role: b ? roleOf(this.cfg,b) : "", bots: this.bots.map(({ name, displayName }) => ({ name, displayName })) } });
     cx.notify();
   }
 
   async starterBots(cx) {
-    if (this.creating) return;
-    this.creating = true;
+    if (this.starting) return;
+    this.starting = true;
     this.error = null;
     cx.notify();
     let failure = null;
     try {
       for (const bot of await this.hb(["bot", "defaults"])) await this.hb(["bot", "up", bot.name]);
     } catch (e) { failure = "기본 봇 만들기 실패 · " + (e instanceof Error ? e.message : String(e)); }
-    this.creating = false;
+    this.starting = false;
     await this.load(cx);
     if (failure) this.error = failure;
     cx.notify();
-  }
-
-  addBotForm(t) {
-    const engine = ([k, label]) => {
-      const on = this.adding === k;
-      return h_flex().id(`bot-engine-${k}`).flex_1().min_w(0).h(30).px(6).gap(5).items_center().rounded(6).border(1)
-        .border_color(on ? t.accent : t.border).bg(on ? t.selected : t.background)
-        .text_size(SIZE.sub - 0.5).text_color(on ? t.foreground : t.muted).cursor_pointer()
-        .hover((s) => s.border_color(on ? t.accent : t.input))
-        .on_click((_e, cx) => { if (this.adding !== k) this.botModel.set_value((k === this.editing?.agent && this.editing.model) || ""); this.adding = k; cx.notify(); })
-        .child(div().flex_none().font_bold().text_color(on ? t.accent : t.dim).child(on ? "◉" : "○"))
-        .child(div().min_w(0).truncate().when(on, (el) => el.font_semibold()).child(label));
-    };
-    const field = (label, input, bad) => v_flex().gap(4)
-      .child(div().text_size(SIZE.sub).font_medium().text_color(t.foreground).child(label))
-      .child(Input.new(input).h(32).px(10).rounded(6).border(1).border_color(bad ? t.blocked : t.input).bg(t.background)
-        .text_size(SIZE.name - 1).text_color(t.foreground));
-    const b = this.editing, err = this.error?.startsWith("봇") ? this.error : null;
-    return v_flex().mx(8).mt(2).mb(6).p(10).gap(8).rounded(8).bg(t.surface).border(1).border_color(t.border)
-      .child(div().text_size(SIZE.sub).font_semibold().text_color(t.foreground).child(b ? `${botLabel(b)} 고치기` : "새 봇"))
-      .child(field("이름", this.botName, Boolean(err)))
-      .child(field("무슨 일을 시킬까요?", this.botPurpose))
-      .when(!b, (el) => el.child(div().text_size(SIZE.sub - 1).text_color(t.dim).child("켜지면 봇이 인사하고 모자란 것만 물어봐요")))
-      .child(div().id("bot-more").py(2).text_size(SIZE.sub).text_color(t.muted).cursor_pointer().hover((s) => s.text_color(t.foreground))
-        .on_click((_e, cx) => { this.more = !this.more; this.fit(); cx.notify(); }).child(this.more ? "▾ 더 보기" : "▸ 더 보기"))
-      .when(this.more, (el) => el
-        .child(v_flex().gap(4).child(div().text_size(SIZE.sub).font_medium().text_color(t.foreground).child("엔진"))
-          .child(h_flex().gap(4).children(Object.entries(ENGINE).map(engine))))
-        .child(field("모델 · 비우면 기본", this.botModel))
-        .child(field("작업 폴더", this.botFolder))
-        .child(field("사진 · PNG 파일 경로", this.botPhoto)))
-      .when(Boolean(err), (el) => el.child(div().text_size(SIZE.sub - 1).text_color(t.blocked).child(`✕ ${err}`)))
-      .child(h_flex().gap(6).items_center().pt(2)
-        .when(Boolean(b), (el) => el.child(h_flex().id("bot-remove").h(28).px(8).items_center().rounded(6).text_size(SIZE.sub).text_color(t.blocked)
-          .cursor_pointer().hover((s) => s.bg(t.hover)).tooltip("대화와 기억은 휴지통 폴더에 남아 되살릴 수 있어요")
-          .on_click((_e, cx) => this.removeBot(cx)).child(this.removing ? "정말 지우기" : "지우기")))
-        .child(div().flex_1())
-        .child(h_flex().id("bot-add-cancel").h(28).px(12).items_center().rounded(6).text_size(SIZE.sub).text_color(t.muted)
-          .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => this.toggleAdd(cx)).child("취소"))
-        .child(h_flex().id("bot-add-ok").h(28).px(14).items_center().rounded(6).bg(t.solid)
-          .text_size(SIZE.sub).font_semibold().text_color(t.solid_foreground).cursor_pointer().hover((s) => s.opacity(0.88))
-          .on_click((_e, cx) => this.saveBot(cx)).child(this.creating ? "잠시만요…" : b ? "저장" : "만들고 켜기")));
   }
 
   orderedBots() {
@@ -904,7 +762,7 @@ export default class OrcaSide extends View {
       .child(div().id("purpose-"+b.name).px(6).py(5).rounded(5).cursor_pointer()
         .text_size(SIZE.sub).text_color(t.muted).hover(s=>s.bg(t.hover))
         .tooltip(roleOf(this.cfg,b) || "이름, 할 일, 엔진, 사진을 고치거나 봇을 지워요")
-        .on_click((_e,cx)=>this.openEdit(b,cx))
+        .on_click((_e,cx)=>this.openBot(b,cx))
         .child(div().truncate().child(roleOf(this.cfg,b) ? roleOf(this.cfg,b)+"  ✎" : "✎ 할 일 적기 · 봇 고치기")))
       .when(!!create, el => el.child(talkButton(null,"＋ 독립 대화","새 대화를 별도 탭에서 시작")))
       .children(chats.map(s => talkButton(s.id,conversationLabel(s),s.model+" · "+s.id+" · /inbox")))
@@ -1041,6 +899,7 @@ export default class OrcaSide extends View {
   }
 
   render() {
+    if (this.dialog) return this.dialog.render(theme());
     { const st = findNode(layout(), "tools"); const on = !st || st.active === "bots"; if (on && (!this.shownBefore || !!st !== this.hadStack)) { this.hadStack = !!st; this.fitted = null; this.shownBefore = true; this.fit?.(); } else if (!on) this.shownBefore = false; }
     const t = theme();
     const now = Date.now();
@@ -1121,7 +980,7 @@ export default class OrcaSide extends View {
       })
       .on_window_mouse_up("left", (_e, cx) => { if (this.drag) this.dropBot(cx); })
       .when(this.only === "bots", (el) => el.border_b(1).border_color(t.border))
-      .when(Boolean(this.error) && !(this.adding && this.error.startsWith("봇")), (el) => el.child(div().mx(12).mt(8).text_size(SIZE.sub).text_color(t.blocked).child(`✕ ${this.error}`)))
+      .when(Boolean(this.error), (el) => el.child(div().mx(12).mt(8).text_size(SIZE.sub).text_color(t.blocked).child(`✕ ${this.error}`)))
       .when(loose.length > 0, (el) => el
         .child(h_flex().id("loose-wrap").relative().w_full().child(div().flex_1().min_w(0).child(this.section(t, "⚑ 결정 대기", loose.length)))
           .child(Popup.new("loose-detail-pop", div()).anchor("top_left").absolute().top(0).right(0).size(1)
@@ -1133,12 +992,11 @@ export default class OrcaSide extends View {
           .child(div().text_size(14).font_medium().text_color(t.foreground).child(title)).child(extra)
         : (title, c, extra) => this.section(t, title, c, extra))("D.E.E.P.", this.bots.length, div().id("bot-new").size(26).rounded(6).flex().items_center().justify_center()
         .text_size(14).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
-        .tooltip("새 봇 만들기").on_click((_e, cx) => this.toggleAdd(cx)).child(this.adding ? "−" : "+")))
-      .when(Boolean(this.adding), (el) => el.child(this.addBotForm(t)))
-      .when(!this.bots.length && !this.adding, (el) => el.child(div().mx(16).py(8).text_size(SIZE.sub).text_color(t.muted).child("○ 등록된 봇 없음")
+        .tooltip("새 봇 만들기").on_click((_e, cx) => this.openBot(null, cx)).child("+")))
+      .when(!this.bots.length, (el) => el.child(div().mx(16).py(8).text_size(SIZE.sub).text_color(t.muted).child("○ 등록된 봇 없음")
         .child(div().id("bot-defaults").mt(6).text_color(t.accent).cursor_pointer().tooltip("대화용 도우미와 자동화용 예약 봇. 나중에 지울 수 있어요")
-          .on_click((_e, cx) => this.starterBots(cx)).child(this.creating ? "만드는 중…" : "＋ 기본 봇 둘 만들기"))))
-      .when(Boolean(this.note), (el) => el.child(div().mx(16).py(4).text_size(SIZE.sub).text_color(t.muted).child(`↻ ${this.note}`)))
+          .on_click((_e, cx) => this.starterBots(cx)).child(this.starting ? "만드는 중…" : "＋ 기본 봇 둘 만들기"))))
+
       .child(v_flex().gap(2).flex_none()
         .children(this.orderedBots().flatMap((b, i, all) => [dropLine(i),
           h_flex().id(`bot-wrap-${b.name}`).relative().w_full().child(div().flex_1().min_w(0).child(this.botRow(t, b, rows.get(b.name), i)))

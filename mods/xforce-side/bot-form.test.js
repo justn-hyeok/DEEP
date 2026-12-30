@@ -1,6 +1,5 @@
 import {expect,test} from "bun:test";
-import {readFileSync} from "node:fs";
-import {botColors,botRequest,roleOf} from "./bot-form.js";
+import {BotForm,botColors,botRequest,roleOf} from "./bot-form.js";
 
 const form=(change={})=>({label:"비서",role:"",agent:"claude",model:"",workdir:"",photo:"",...change});
 const bot={name:"biseo",displayName:"비서",agent:"claude",model:"opus",effort:"medium",workdir:null,chats:{}};
@@ -19,35 +18,42 @@ test("editing sends only what changed, and an emptied field clears it",()=>{
   expect(()=>botRequest(bot,form(),"/me")).toThrow("모델");
   expect(botRequest({...bot,effort:"max",delivery:"inbox"},form({agent:"codex"}),"/me").args.slice(-2)).toEqual(["--effort=medium","--delivery=push"]);
 });
-test("saving creates then starts by the id deep chose, and moves this Mac's note to the bot",async()=>{
-  const source=readFileSync(new URL("./main.js",import.meta.url),"utf8");
-  const method=source.slice(source.indexOf("  async saveBot(cx)"),source.indexOf("  async savePhoto("));
-  const notes=new Map([["biseo","옛 메모"]]), calls=[];
-  const purpose=(_c,n)=>notes.get(n)||"", savePurpose=(_c,n,v)=>notes.set(n,v);
-  const make=Function("botRequest","purpose","savePurpose","home","botLabel","return {"+method+"}");
-  const field=v=>({value:()=>v});
-  const side=Object.assign(make(botRequest,purpose,savePurpose,()=>"/me",b=>b.displayName),{cfg:{},bots:[],adding:"claude",editing:null,
-    botName:field("비서"),botPurpose:field("메일"),botModel:field(""),botFolder:field(""),botPhoto:field(""),
-    load(){},toggleAdd(){this.adding=this.editing=null;},hb(){throw Error("거절");}});
-  const cx={notify(){}};
-  await side.saveBot(cx);
-  expect(side.error).toContain("거절");
-  expect(side.adding).toBe("claude");
-  side.hb=async args=>{calls.push(args); return {name:"biseo",restart_needed:false};};
-  await side.saveBot(cx);
-  expect(side.error).toBeNull();
+const setup=(was,hb,bots=[])=>{
+  const notes=[], photos=[], seen=[];
+  const f=new BotForm({bot:was,bots},{hb,home:"/me",copyPhoto:async(...a)=>photos.push(a),dropNote:n=>notes.push(n),changed(){seen.push(f.busy);}});
+  return {f,notes,photos,seen};
+};
+test("a new bot is made, then started by the id deep chose",async()=>{
+  const calls=[], {f,photos,seen}=setup(null,async args=>{calls.push(args); return {name:"biseo",displayName:"비서"};});
+  expect(await f.save(form({role:"메일",photo:"/a.png"}))).toBe(true);
   expect(calls).toEqual([["bot","create","비서","--role=메일","--agent=claude"],["bot","up","biseo"]]);
-  for(const existing of [{name:"x",displayName:"비서"},{name:"비서",displayName:"y"}]) {
-    Object.assign(side,{adding:"claude",bots:[existing]});
-    await side.saveBot(cx);
-    expect(side.error).toContain("이미 있어요");
+  expect(photos).toEqual([["biseo","/a.png"]]);
+  expect(seen).toEqual(["만드는 중…","켜는 중…",null]);
+});
+test("a name in use never reaches deep, and a failed start does not make a second bot",async()=>{
+  const calls=[], hb=async args=>{calls.push(args); if(args[1]==="up") throw Error("막힘"); return {...bot,role:""};};
+  for(const other of [{name:"x",displayName:"비서"},{name:"비서"}]) {
+    const {f}=setup(null,hb,[other]);
+    expect(await f.save(form())).toBe(false);
+    expect(f.error).toContain("이미 있어요");
   }
-  expect(calls).toHaveLength(2);
-  side.bots=[bot];
-  Object.assign(side,{adding:"claude",editing:bot,botModel:field("opus")});
-  await side.saveBot(cx);
+  expect(calls).toEqual([]);
+  const {f}=setup(null,hb,[]);
+  expect(await f.save(form())).toBe(false);
+  expect(f.error).toBe("봇은 만들었지만 켜지 못했어요 · 막힘");
+  expect(await f.save(form({model:"opus",role:"메일"}))).toBe(true);
   expect(calls.at(-1)).toEqual(["bot","edit","biseo","--role=메일"]);
-  expect(notes.get("biseo")).toBe("");
+});
+test("saving a running bot offers a restart, and removing asks once",async()=>{
+  const calls=[], {f,notes}=setup(bot,async args=>{calls.push(args); return {...bot,restart_needed:true};},[bot]);
+  expect(await f.save(form({model:"sonnet"}))).toBe(false);
+  expect(f.saved).toBe(true);
+  expect(notes).toEqual(["biseo"]);
+  expect(await f.restart()).toBe(true);
+  expect(await f.remove()).toBe(false);
+  expect(calls).toHaveLength(2);
+  expect(await f.remove()).toBe(true);
+  expect(calls.slice(1)).toEqual([["bot","restart","biseo"],["bot","remove","biseo","--force"]]);
 });
 test("a bot's own role wins over the old note, and its color never depends on config",()=>{
   expect(roleOf({},{name:"a",role:"일"})).toBe("일");
