@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -20,7 +20,7 @@ function fixture() {
   }
   const write = (name: string, data: unknown) => writeFileSync(join(home, name), Array.isArray(data)
     ? data.map(r => JSON.stringify(r) + '\n').join('') : JSON.stringify(data))
-  return { read, write, migrate: () => run('main.ts', '--json', 'storage', 'migrate'),
+  return { home, read, write, migrate: () => run('main.ts', '--json', 'storage', 'migrate'),
     [Symbol.dispose]() { rmSync(home, { recursive: true, force: true }) } }
 }
 
@@ -40,10 +40,12 @@ test('JSON and SQLite show the same bounded public fields and current bindings',
   f.write('_daemon.json', { last_tick: lastTick, pid: 123, tick: 20 })
   const task = { owner: 'unit', title: 'Example', status: 'doing', note: hidden, deps: [] }
   const run = { runId: 'run1', terminal: hidden, state: 'running' }
+  mkdirSync(join(f.home, 'news'))
+  f.write('news/bot.json', { name: 'news', agent: 'codex', automationBot: true, chats: {} })
   f.write('_tasks.jsonl', [
     ...Array.from({ length: 32 }, (_, i) => ({ ...task, id: 'd' + i, status: 'done', updated: new Date(i * 1000).toISOString() })),
     { ...task, id: 'active', updated: lastTick, worker_runs: { worker: run, stale: run } },
-    { ...task, id: 'notice', deps: ['active'], owner: 'avistar', done_means: '알림 확인 완료' },
+    { ...task, id: 'notice', deps: ['active'], owner: 'news', done_means: '알림 확인 완료' },
   ])
   const binding = { bot: 'unit', ticket: 'active', runId: 'run1', terminal: hidden, repo: hidden }
   f.write('_workers.json', { worker: binding, stale: { ...binding, runId: 'run2' }, idle: { bot: 'unit' } })

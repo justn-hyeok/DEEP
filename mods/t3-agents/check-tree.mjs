@@ -40,18 +40,20 @@ assert.deepEqual(keys("all",["shells","wm-p"]),["wm","wm-p","wm-solo","wm-newSpl
 data.all.push(t("remote/sh",null,{status:null}), t("daemon",null,{status:null,labels:{"hb.daemon":"yes"}}));
 assert.equal(keys("all").at(-1),"wm-remote/sh");
 assert(!keys("all").includes("wm-daemon"));
-const color=Function(body+"\nreturn botColor")();
-assert.equal(color("rapi"),color("라피"));
-assert.equal(color("syuen"),color("슈엔"));
-assert.equal(new Set(["라피","슈엔","마리안","아비스타"].map(color)).size,4);
+const palette={planner:["#111111","#222222"],"기획":["#111111","#222222"]};
+const color=Function("shared",body+"\nreturn botColor")(key=>key==="xforce.botColors"?palette:undefined);
+assert.equal(color("planner"),"#111111");
+assert.equal(color("planner"),color("기획"));
+assert.match(color("unlisted"),/^#[0-9A-F]{6}$/);
+assert.equal(color("unlisted"),color("unlisted"));
 assert.equal(color(undefined),null);
 
 const scoped=Function("workerForest","workerTime","shared","kidStatus","workText",body+"\nreturn monitorEntries")(workerForest,workerTime,
- key=>key==="xforce.filterBot"?"rapi":key==="xforce.sessionIndex"?[{key:"rapi",bot:"라피",ids:["p"],chats:[]}]:[],k=>k.status,x=>x||"");
+ key=>key==="xforce.filterBot"?"planner":key==="xforce.sessionIndex"?[{key:"planner",bot:"기획",ids:["p"],chats:[]}]:[],k=>k.status,x=>x||"");
 data.currentTab="tab1";
 data.visibleAgents=[{address:"p",tab:"tab1",status:"idle"}];
 data.all.push(t("outside",null,{status:"blocked"}));
-const rows=filter=>scoped({projects:true,filter},{},{...data,botScope:"rapi"}).map(e=>e.key);
+const rows=filter=>scoped({projects:true,filter},{},{...data,botScope:"planner"}).map(e=>e.key);
 assert.deepEqual(rows("tab"),["ask-outside","wm","wm-p","wm-a","wm-b","wm-c"]);
 assert.deepEqual(rows("working"),["ask-outside","wm","wm-p","wm-a","wm-b"]);
 assert.deepEqual(rows("all"),["ask-outside","wm","wm-p","wm-a","wm-b","done-p"]);
@@ -66,7 +68,7 @@ assert.equal(firstTitle([{kind:"prompt",synthetic:true,text:"tool"},{kind:"promp
 for(const s of ["git status","https://example.org","새 대화","토큰 확인","API_KEY=x","/tmp/example","ㄱㄱ"]) assert.equal(shortTitle(s),"");
 assert(Array.from(shortTitle("이름이 아주 길어지는 경우에는 한 줄로 정리하도록 테스트를 진행합니다")).length<=28);
 const v={projects:true,filter:"all"};
-const sample={all:[t("p",null,{title:"Herdr 정리 | bots",program:{key:"codex"}})],visibleAgents:[{address:"p",tab:"one"}],sp:[{tabs:[{id:"one",named:true,name:"라피"}]}]};
+const sample={all:[t("p",null,{title:"Herdr 정리 | bots",program:{key:"codex"}})],visibleAgents:[{address:"p",tab:"one"}],sp:[{tabs:[{id:"one",named:true,name:"기획"}]}]};
 scoped(v,{},sample);
 assert.equal(JSON.parse(v.nameKey).p,"Herdr 정리");
 sample.all[0].title="다음 요청";

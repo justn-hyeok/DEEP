@@ -13,7 +13,17 @@
 }
 ```
 
-home은 CLI의 HB_HOME과 일치해야 한다. Codex 하위 세션을 보려면 해당 기기에도 Bun과 t3-agents가 필요하다. 원격 구성에서는 machine에 Herdr가 아는 호스트 별칭을 적는다. 기존 분할 기능 일부는 rapi 봇과 home 별칭을 가정하고, 알림 분류는 avistar를 사용한다.
+home은 CLI의 HB_HOME과 일치해야 한다. Codex 하위 세션을 보려면 해당 기기에도 Bun과 t3-agents가 필요하다. 원격 구성에서는 machine에 Herdr가 아는 호스트 별칭을 적는다.
+
+config.json에 더 넣을 수 있는 값:
+
+| 키 | 뜻 |
+| --- | --- |
+| self | 봇이 있는 맥에서 이 맥을 부르는 이름. machine을 적은 맥에서만 쓴다 |
+| colors | 봇별 색. `{"my-bot": ["#FF3838", "#FF8080"]}`처럼 띠와 글자 색을 적는다 |
+| botTabs | 다른 기기에 사는 봇을 보여 줄 로컬 탭 이름. `{"my-bot": "탭 이름"}` |
+
+예약과 알림만 맡는 봇은 해당 bot.json에 `"automationBot": true`를 적으면 목록 맨 아래에 고정된다.
 
 ```json
 [

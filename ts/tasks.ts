@@ -4,7 +4,7 @@ import type { Workers, Worker } from './records'
 import { constants, copyFileSync, mkdirSync, statSync, utimesSync } from 'node:fs'
 import { basename, join, normalize } from 'node:path'
 import {
-  type Args, type Row, taskLogs, HbError, MAX_TITLE, append_jsonl, bot_names, find_id, ledgerTransaction,
+  type Args, type Row, taskLogs, HbError, MAX_TITLE, append_jsonl, bot_names, find_id, ledgerTransaction, load_bot,
   new_id, now_iso, p, plain, read_json, read_jsonl, repr, say, update_jsonl,
 } from './core'
 import { body_text, caller } from './message-input'
@@ -129,10 +129,19 @@ export function list_rank(t: ReturnType<typeof with_blocks>[number]) {
   return 1 + (rank < 0 ? LIST_ORDER.length : rank)
 }
 
+// A notice asks only to be read and belongs to a bot marked "automationBot" in its bot.json. Both must hold, so real work is never hidden.
+export function noticeFilter() {
+  const owners = new Set(bot_names().filter(name => {
+    try { return load_bot(name).automationBot === true }
+    catch { return false }
+  }))
+  return (t: Task) => !!t.owner && owners.has(t.owner) && t.done_means === '알림 확인 완료'
+}
+
 export function cmd_task_list(a: Args<'cmd_task_list'>) {
-  const project = task_project(a.project) || null
+  const project = task_project(a.project) || null, isNotice = noticeFilter()
   const tasks = with_blocks(read_jsonl<Task>(p('_tasks.jsonl'))).filter(t =>
-    (!a.kind || (t.owner === 'avistar' && t.done_means === '알림 확인 완료') === (a.kind === 'notice')) &&
+    (!a.kind || isNotice(t) === (a.kind === 'notice')) &&
     (a.all || t.status !== 'done') && (!a.owner || t.owner === a.owner) &&
     (!a.status || t.status === a.status) && (a.project == null || t.project === project))
   tasks.sort((a, b) => list_rank(a) - list_rank(b))

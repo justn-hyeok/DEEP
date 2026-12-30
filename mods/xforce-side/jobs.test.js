@@ -2,8 +2,8 @@ import {test,expect} from "bun:test";
 import {jobUpdates,workerDetails} from "./jobs.js";
 
 const now = Date.now();
-const worker = {id:"t1",name:"a",bot:"rapi",ticket:"k1",runId:"current",started:now-9000,state:"working"};
-const ticket = {id:"k1",status:"doing",owner:"rapi",links:["worker:a"],
+const worker = {id:"t1",name:"a",bot:"planner",ticket:"k1",runId:"current",started:now-9000,state:"working"};
+const ticket = {id:"k1",status:"doing",owner:"planner",links:["worker:a"],
   worker_runs:{a:{runId:"current",terminal:"t1",state:"running"}}};
 const report = {task:"k1",who:"a",kind:"comment",ts:new Date(now-1000).toISOString()};
 const updates = jobUpdates([

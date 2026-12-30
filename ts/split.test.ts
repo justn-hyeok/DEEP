@@ -15,9 +15,9 @@ function fixture() {
   const dir = realpathSync(mkdtempSync(join(tmpdir(),'hb-split-'))), home = dir + '/bots', repo = dir + '/repo'
   const registry = home + '/_workers.json', ledger = home + '/_splits.json', tasks = home + '/_tasks.jsonl'
   const source = {name:'helper',pid:1234567,created_ms:1000,turn:3,argv:['codex'],state:'live',status:{app:'codex',state:'working'},
-    cwd:home + '/rapi', labels:{'herdr.tab':'tb1','revive.agent':'codex','revive.session':thread}}
+    cwd:home + '/planner', labels:{'herdr.tab':'tb1','revive.agent':'codex','revive.session':thread}}
   const state = {next:2,terms:{t1:source} as Record<string,any>,spaces:[{id:'sp1',name:'repo',folder:repo}]}
-  const task = {id:ticket,title:'local change',note:sentinel,owner:'rapi',status:'doing',deps:[],project:repo,
+  const task = {id:ticket,title:'local change',note:sentinel,owner:'planner',status:'doing',deps:[],project:repo,
     links:['terminal:t1'],done_means:'local tests pass'}
   const env = {HOME:dir,PATH:dir + ':/usr/bin:/bin:' + join(process.execPath,'..'),HB_HOME:home,HB_STUB_DIR:dir,HB_STUB_ADOPT:'1',HB_STUB_INPUT:'',
     HB_HC:join(import.meta.dir,'../tests/stub_hc.js'),HB_HERDR_APP:dir + '/herdr-app',LC_ALL:'en_US.UTF-8'}
@@ -29,8 +29,8 @@ function fixture() {
     expect(result.exitCode,result.stdout.toString() + result.stderr.toString()).toBe(0)
     return JSON.parse(result.stdout.toString()).data
   }
-  mkdirSync(home + '/rapi',{recursive:true})
-  save(home + '/rapi/bot.json',{name:'rapi',agent:'codex',delivery:'off',chats:{home:{terminal:'t0',tab:'tb1'}}})
+  mkdirSync(home + '/planner',{recursive:true})
+  save(home + '/planner/bot.json',{name:'planner',agent:'codex',delivery:'off',chats:{home:{terminal:'t0',tab:'tb1'}}})
   save(tasks,task)
   write()
   writeFileSync(env.HB_HERDR_APP,'#!/bin/sh\nexec "$HB_HC" --as-herdr-app "$@"\n',{mode:0o700})
@@ -56,7 +56,7 @@ echo "$*" >> "$HB_HOME/executions"
   const runs = () => read(dir + '/calls.jsonl').trim().split('\n').map(line => JSON.parse(line).argv)
   return {
     dir,home,repo,registry,ledger,task,tasks,state,env,args,sync,write,runs,call,command,
-    ready() { return call(['ready',ticket],{HB_BOT:'rapi',HC_TERMINAL_ID:'t1',CODEX_THREAD_ID:thread}) },
+    ready() { return call(['ready',ticket],{HB_BOT:'planner',HC_TERMINAL_ID:'t1',CODEX_THREAD_ID:thread}) },
     idle() { source.status.state = 'idle'; source.turn++; write() },
     request(extra={},flags:string[]=[]) { return call([...args(),...flags],extra) },
     list() { return call(['list']) },
@@ -173,7 +173,7 @@ test('existing assignments remain coordinated as a group, no work starts',() => 
   const workers: Record<string,any> = {}
   for (const [i,name] of ['web','core'].entries()) {
     const terminal = 'tw' + i, space = 'sp' + i
-    workers[name] = {terminal,controller:'t1',bot:'rapi',space}
+    workers[name] = {terminal,controller:'t1',bot:'planner',space}
     f.state.terms[terminal] = {...f.state.terms.t1,name,labels:{'hb.worker':name,'herdr.space':space}}
   }
   save(f.registry,workers)
@@ -194,9 +194,9 @@ test('existing assignments remain coordinated as a group, no work starts',() => 
 test('controller cache rejects reused conversations and stale manual routes',() => {
   const cache = panelCache()
   const ss = [{id:'bots',folder:'/bots',tabs:[{id:'tab'}]},{id:'space',folder:'/repo',tabs:[]}]
-  const terms = [{address:'t1',state:'live',created_ms:1,labels:{'hb.bot':'rapi','revive.session':thread}},
+  const terms = [{address:'t1',state:'live',created_ms:1,labels:{'hb.bot':'planner','revive.session':thread}},
     {address:'t2',state:'live',labels:{'hb.worker':'w','hb.split':'s','hb.controller':'t1'}}]
-  const ws = {w:{terminal:'t2',bot:'rapi',space:'space',controller:'t1',split:'s',source:{created:1,thread}}}
+  const ws = {w:{terminal:'t2',bot:'planner',space:'space',controller:'t1',split:'s',source:{created:1,thread}}}
   const run = () => cache(ss,terms,ws,'/bots',[{tab:'tab',terminal:'t1'}],()=>'t9')
   expect(run()[0].terminal).toBe('t1')
   terms[0].labels['revive.session'] = 'other'
@@ -207,7 +207,7 @@ test('reused terminal, unauthorized sender, secret-like scope and worker without
   using f = fixture()
   expect(f.command(['ready',ticket],{HB_BOT:'helper',HC_TERMINAL_ID:'t1',CODEX_THREAD_ID:thread}).exitCode).toBe(1)
   save(f.tasks,{...f.task,title:'password ' + sentinel})
-  expect(f.command(['ready',ticket],{HB_BOT:'rapi',HC_TERMINAL_ID:'t1',CODEX_THREAD_ID:thread}).exitCode).toBe(1)
+  expect(f.command(['ready',ticket],{HB_BOT:'planner',HC_TERMINAL_ID:'t1',CODEX_THREAD_ID:thread}).exitCode).toBe(1)
   f.idle()
   const stale = f.args()
   f.state.terms.t1.created_ms++
@@ -258,9 +258,9 @@ test('sidebar click starts once, ticket opens inline and navigation is click-onl
   try {
     const Side = (await import('../mods/xforce-side/main.js')).default
     const ui:any = new Side()
-    Object.assign(ui,{cfg:{hb_bin:hb},splitting:new Set(),transfers:[],
+    Object.assign(ui,{bots:[{name:'planner',agent:'codex'}],cfg:{hb_bin:hb},splitting:new Set(),transfers:[],
       hb:async (args:string[])=>args[0] === 'task' ? f.task : f.call(args.slice(1))})
-    const sub = (splitHome='t0') => ui.subRow({},{name:'rapi',sessionOnly:true,splitHome,chats:{home:{terminal:null}}},{id:'t1',state:'idle',name:'helper'})
+    const sub = (splitHome='t0') => ui.subRow({},{name:'planner',agent:'codex',sessionOnly:true,splitHome,chats:{home:{terminal:null}}},{id:'t1',state:'idle',name:'helper'})
     sub('t1')
     expect(clicks.has('split-t1')).toBe(false)
     sub()
@@ -273,12 +273,14 @@ test('sidebar click starts once, ticket opens inline and navigation is click-onl
     expect(f.worker(r).accept().exitCode).toBe(0)
     f.sync()
     ui.transfers = f.list()
-    ui.transferRows({})
+    ui.bots.push({name:'other',agent:'codex'})
+    expect(ui.transferRows({},ui.bots[1])).toEqual([])
+    ui.transferRows({},ui.bots[0])
     expect(labels).toContain('열기')
     expect(labels).toContain('원본')
     clicks.get('ticket-' + r.id + ticket)()
     await Promise.all(work)
-    ui.transferRows({})
+    ui.transferRows({},ui.bots[0])
     expect(labels.join(' ')).toContain(f.task.title)
     expect(jumps).toEqual([])
     clicks.get('open-' + r.id + r.targets[0].name)()
@@ -327,7 +329,7 @@ test('resume alone, stale parent, home and draft cannot authorize a split',() =>
   t.labels = {'herdr.tab':'tb1'}
   t.argv = ['codex','resume',thread]
   f.write()
-  expect(f.command(['ready',ticket],{HB_BOT:'rapi',HC_TERMINAL_ID:'t1',CODEX_THREAD_ID:thread}).exitCode).toBe(1)
+  expect(f.command(['ready',ticket],{HB_BOT:'planner',HC_TERMINAL_ID:'t1',CODEX_THREAD_ID:thread}).exitCode).toBe(1)
   t.pid = process.pid
   f.write()
   f.ready(); f.idle()
@@ -336,7 +338,7 @@ test('resume alone, stale parent, home and draft cannot authorize a split',() =>
   t.pid++
   f.write()
   expect(f.request({HB_STUB_INPUT:placeholder}).phase).toBe('check')
-  save(f.home + '/rapi/bot.json',{chats:{home:{terminal:'t1',tab:'tb1'}}})
+  save(f.home + '/planner/bot.json',{chats:{home:{terminal:'t1',tab:'tb1'}}})
   expect(f.command(f.args()).exitCode).toBe(1)
   expect(f.runs().some(a=>a[0] === 'run')).toBe(false)
 },10000)
@@ -364,7 +366,7 @@ test('button requests readiness once from verified empty source, then resumes wi
 
 test('session-only split protects registered home or oldest verified same-tab Codex without changing registration',() => {
   using f = fixture()
-  const path = f.home + '/rapi/bot.json', config = JSON.parse(read(path))
+  const path = f.home + '/planner/bot.json', config = JSON.parse(read(path))
   config.sessionOnly = true
   save(path,config)
   const before = read(path), terms = f.state.terms
@@ -381,11 +383,11 @@ test('session-only split protects registered home or oldest verified same-tab Co
   }
   expect(list().splitHome).toBe('t1')
   expect(f.command(f.args()).exitCode).toBe(1)
-  expect(f.command(['ready',ticket],{HB_BOT:'rapi',HC_TERMINAL_ID:'t1',CODEX_THREAD_ID:thread}).exitCode).toBe(1)
+  expect(f.command(['ready',ticket],{HB_BOT:'planner',HC_TERMINAL_ID:'t1',CODEX_THREAD_ID:thread}).exitCode).toBe(1)
   terms.t5 = copy(900)
   expect(list().splitHome).toBe('t5')
   expect(f.request().phase).toBe('waiting')
-  terms.t0 = copy(3000,{'hb.bot':'rapi','hb.chat':'home'})
+  terms.t0 = copy(3000,{'hb.bot':'planner','hb.chat':'home'})
   expect(list().splitHome).toBe('t0')
   expect(read(path)).toBe(before)
   expect(f.runs().some(a=>['send','run','kill'].includes(a[0]))).toBe(false)

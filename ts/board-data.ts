@@ -1,6 +1,6 @@
 import type { Workers, Automations, Run, Heartbeat } from './records'
 import { existsSync } from 'node:fs'
-import type { Task } from "./tasks"
+import { noticeFilter, type Task } from './tasks'
 import { HbError, ledgerTransaction, p, read_json, read_jsonl, runtime } from './core'
 
 const text = (value: unknown) => typeof value === 'string' ? value : ''
@@ -22,6 +22,7 @@ function snapshot() {
   const done = new Set(tasks.filter(t => t.status === 'done').map(t => t.id))
   const registry = read_json<Workers>(p('_workers.json'), {})
   const workers: { name: string, owner: string, ticket: string, state: string }[] = []
+  const isNotice = noticeFilter()
   const rows = tasks.map(t => {
     const id = text(t.id), owner = text(t.owner)
     const blocked = t.status !== 'done' && Array.isArray(t.deps) && t.deps.some((dep: string) => !done.has(dep))
@@ -34,7 +35,7 @@ function snapshot() {
       }
     }
     return { id, title: text(t.title), owner, status: blocked ? 'blocked' : text(t.status),
-      updated: text(t.updated) || text(t.ts), notice: owner === 'avistar' && t.done_means === '알림 확인 완료' }
+      updated: text(t.updated) || text(t.ts), notice: isNotice(t) }
   }).sort((a, b) => time(b.updated) - time(a.updated))
   const tickets = rows.filter(t => t.status !== 'done').concat(rows.filter(t => t.status === 'done').slice(0, 30))
   const gates = read_jsonl(p('_gates.jsonl')).filter(g => g.status === 'open')

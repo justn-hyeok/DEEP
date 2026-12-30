@@ -8,14 +8,12 @@ import { kidStatus } from "./tree.js";
 import { workerForest, workerTime } from "./worker-tree.js";
 import { readLocal } from "./store.js";
 
-// Shared bot labels and worker registry IDs refer to the same owners.
-const slots = new Map([["라피",0],["rapi",0],["슈엔",1],["syuen",1],["마리안",2],["marian",2],["아비스타",3],["avistar",3]]);
-const colors = ["#FF3838","#994FFF","#C32287","#30489B","#F6BF72","#F99AD5","#BCCF78","#97AEFF"];
-const botInk = bot => ["#FF8080","#C69AFF","#FF82C9","#9DAFFF"][slots.get(bot)] ?? botColor(bot);
+// xforce-side shares the configured [stripe, text] colors under each bot's name and label.
+const colors = ["#F6BF72","#F99AD5","#BCCF78","#97AEFF"];
+const botInk = bot => shared("xforce.botColors")?.[bot]?.[1] ?? botColor(bot);
 function botColor(bot) {
   if (!bot) return null;
-  const slot=slots.get(bot) ?? (4+[...bot].reduce((h,c)=>(h*31+c.codePointAt(0))>>>0,0)%4);
-  return colors[slot];
+  return shared("xforce.botColors")?.[bot]?.[0] ?? colors[[...bot].reduce((h,c)=>(h*31+c.codePointAt(0))>>>0,0)%4];
 }
 function hostOf(k,a,spaces,local="로컬") {
   const address = k.address;

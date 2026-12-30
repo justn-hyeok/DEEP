@@ -9,10 +9,10 @@ const report = {kind:"comment",who:"worker-a",task:"k1",ts:new Date(now-1000).to
 function row(schedule={},task={},status="idle",text=report.text,needs=[],reviewing=false) {
   const terms = [{address:"office/t2",state:"live",status:"done"},{address:"office/t1",state:"live",status,created_ms:now-5000,name:"worker-a"}];
   if (reviewing) terms.push({address:"office/t3",state:"live",status:"working",name:"judge"});
-  return botRows([{name:"rapi",sessions:[{terminal:"t2"}]}],[],terms,
-    {"worker-a":{terminal:"t1",bot:"rapi"},judge:{terminal:"t3",bot:"rapi"}},id=>"office/"+id,needs,[{...auto,...schedule}],"/bots",
-    [{id:"k1",owner:"rapi",links:["worker:worker-a"],status:"doing",needs_you:false,...task}],
-    jobUpdates([{...report,text}])).get("rapi");
+  return botRows([{name:"planner",sessions:[{terminal:"t2"}]}],[],terms,
+    {"worker-a":{terminal:"t1",bot:"planner"},judge:{terminal:"t3",bot:"planner"}},id=>"office/"+id,needs,[{...auto,...schedule}],"/bots",
+    [{id:"k1",owner:"planner",links:["worker:worker-a"],status:"doing",needs_you:false,...task}],
+    jobUpdates([{...report,text}])).get("planner");
 }
 const wait = row();
 assert.equal(wait.state,"idle");
@@ -31,7 +31,7 @@ assert.equal(row({}, {}, "blocked").state,"blocked");
 assert.equal(row({}, {}, "working").state,"working");
 assert.equal(row({}, {}, "idle", "[BLOCKED] 승인 필요").state,"paused");
 assert.equal(row({}, {needs_you:true}, "idle", "[BLOCKED] 승인 필요", [], true).label,"확인 필요 · 진행 1");
-assert.equal(row({}, {}, "idle", report.text,[{from:"rapi"}]).label,"결정 대기");
+assert.equal(row({}, {}, "idle", report.text,[{from:"planner"}]).label,"결정 대기");
 console.log("resume checks passed");
 {
   const b = {name:"deepbot",chats:{},conversations:[{terminal:"t77",state:"working"}]};

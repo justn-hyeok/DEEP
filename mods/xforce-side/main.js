@@ -32,11 +32,6 @@ const STATE = {
   broken: ["✕", "오류", "blocked"],
   paused: ["‖", "중단", "blocked"], // a worker that ended on a 중단 보고 (jobs.js), as Agents shows it
 };
-// Identity stays stable as work changes state.
-const BOT_PALETTE = new Map([
-  ["rapi", ["#FF3838","#FF8080"]], ["syuen", ["#994FFF","#C69AFF"]],
-  ["marian", ["#C32287","#FF82C9"]], ["avistar", ["#30489B","#9DAFFF"]],
-]);
 const ORDER = ["blocked", "working", "done", "idle"];
 
 // deep engines and the process names Herdr may report for them, as people say them.
@@ -117,12 +112,12 @@ export default class OrcaSide extends View {
       this.quick = [{ label: "상태 확인", skill: "/status" }, { label: "일일 정리", automation: "daily" }];
       this.quickState.set("daily", "… 실행 중");
       // Draw a question under a bot (with its ticket) and one from an unregistered asker.
-      this.bots = [{ name: "rapi", agent: "claude", chats: {} }];
-      this.tasks = [{ id: "k1", title: "샘플 티켓", status: "doing", owner: "rapi" }];
-      this.needs = [{ id: "g1", from: "rapi", title: "질문", options: ["예", "아니오"], task: "k1", age: "1m" },
+      this.bots = [{ name: "helper", agent: "claude", chats: {} }];
+      this.tasks = [{ id: "k1", title: "샘플 티켓", status: "doing", owner: "helper" }];
+      this.needs = [{ id: "g1", from: "helper", title: "질문", options: ["예", "아니오"], task: "k1", age: "1m" },
         { id: "g2", from: "ghost", title: "미등록 질문", options: [], age: "2m" }];
-      this.fly = { name: "rapi", locked: true };
-      this.detail = { kind: "need", id: "g1", bot: "rapi" };
+      this.fly = { name: "helper", locked: true };
+      this.detail = { kind: "need", id: "g1", bot: "helper" };
       this.pick.g1 = "예";
       this.gateBody.set("g1", "본문 첫 줄\n둘째 줄");
       return;
@@ -396,7 +391,7 @@ export default class OrcaSide extends View {
       const state = this.quickState.get(item.skill ?? item.automation);
       return h_flex().id(`quick-${i}`).ml(41).mr(8).px(6).h(24).gap(6).items_center().rounded(5).cursor_pointer()
         .text_size(SIZE.sub).text_color(t.foreground).hover((s) => s.bg(t.hover))
-        .tooltip(item.skill ?? "실행 결과는 avistar 채팅으로 갑니다.")
+        .tooltip(item.skill ?? "실행 결과는 예약에 지정한 봇의 채팅으로 갑니다.")
         .on_click((_e, cx) => item.skill ? this.launchSkill(cx, item.skill) : this.launchAuto(cx, item.automation))
         .child(div().flex_1().min_w(0).truncate().child(item.label))
         .when(Boolean(state), (el) => el.child(div().flex_none().text_color(state === "✕ 실패" ? t.blocked : t.muted).child(state)))
@@ -554,11 +549,11 @@ export default class OrcaSide extends View {
   }
 
   // Bot terminals and tabs, from hb's own records.
-  // On the home client the office core calls this client "home".
+  // config.self is the name the bots' Mac uses for this one.
   term(id) {
     const machine = this.cfg.machine;
     if (!id || !machine) return id;
-    if (machine === "office" && id.startsWith("home/")) return id.slice(5);
+    if (this.cfg.self && id.startsWith(this.cfg.self + "/")) return id.slice(this.cfg.self.length + 1);
     return id.includes("/") ? id : `${machine}/${id}`;
   }
 
@@ -567,7 +562,7 @@ export default class OrcaSide extends View {
     const machine = this.cfg.machine;
     if (!id || !machine) return id;
     if (id.startsWith(machine + "/")) return id.slice(machine.length + 1);
-    return id.includes("/") ? id : "home/" + id;
+    return id.includes("/") || !this.cfg.self ? id : this.cfg.self + "/" + id;
   }
 
   // A handover row with its ids as this window knows them.
@@ -624,12 +619,15 @@ export default class OrcaSide extends View {
   botRow(t, b, row, i) {
     const label = botLabel(b);
     const { state: st, terminal, auto } = row;
-    const [stripe,ink] = BOT_PALETTE.get(b.name) ?? [t.accent,t.foreground];
+    // config.colors: {name: [stripe, text]}. Identity stays stable as work changes state.
+    const [stripe,ink] = this.cfg.colors?.[b.name] ?? [t.accent,t.foreground];
     const badge = ({working:"#6CE3D6",blocked:"#FFC67C",broken:"#FF8686",paused:"#FFC67C",done:"#9AC4FF"})[st] ?? t.muted;
-    const marianTab = b.name === "marian" && terminal?.startsWith("home/") && terminal === b.chats?.home?.terminal
-      ? spaces().find(s => !s.machine && s.name === "Bots")?.tabs.find(t => t.name === "마리안 · 집 맥")
+    // config.botTabs: {name: tab title} for a bot that lives on another machine and is shown in a local tab.
+    const tabName = this.cfg.botTabs?.[b.name];
+    const awayTab = tabName && terminal?.includes("/") && terminal === b.chats?.home?.terminal
+      ? spaces().find(s => !s.machine && s.name === "Bots")?.tabs.find(t => t.name === tabName)
       : null;
-    const focused = row.focused || (marianTab && marianTab.id === spaces().find(s => s.active)?.tabs.find(t => t.active)?.id);
+    const focused = row.focused || (awayTab && awayTab.id === spaces().find(s => s.active)?.tabs.find(t => t.active)?.id);
     const scheduled = auto && (auto.failed[0] ?? auto.busy[0] ?? auto.pending[0] ?? auto.next);
     const automationText = auto?.down ? "자동화 서비스 연결 확인 필요"
       : scheduled ? (auto.failed.length ? "실패 · " : auto.busy.length ? "실행 중 · " : auto.pending.length ? automationResult(scheduled.last)[1] + " · " : "다음 " + hhmm(scheduled.next) + " · ") + this.autoLabel(scheduled)
@@ -652,7 +650,7 @@ export default class OrcaSide extends View {
       .when(terminal || asks.length, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => {
         if (this.dragMoved) return;
         if (!terminal && asks.length) return this.openDetail(cx, { kind: "need", id: asks[0].id, bot: b.name });
-        if (marianTab) run("tab.select", { id: marianTab.id });
+        if (awayTab) run("tab.select", { id: awayTab.id });
         else run(row.peek ? "terminal.peek" : "agent.focus", { terminal }); }))
       .on_hover((on, cx) => this.flyHover(b.name, "trigger", on, cx))
       .on_window_mouse_move((e, cx) => this.flyMove(b.name, "trigger", e, cx))
@@ -671,7 +669,7 @@ export default class OrcaSide extends View {
           .child(div().flex_none().px(6).py(2).rounded(5).bg(t.surface).text_size(11).font_medium().text_color(badge)
             .child(row.label ?? (st === "working" ? "진행 중" : STATE[st][1]))))
         .child(div().min_w(0).truncate().text_size(SIZE.sub).text_color(detail)
-          .child(prefix + (b.error || asks[0]?.title || automationText || (marianTab && !ticket ? "집 맥 · SSH" : subtitle)))));
+          .child(prefix + (b.error || asks[0]?.title || automationText || (awayTab && !ticket ? terminal.split("/")[0] + " · SSH" : subtitle)))));
   }
 
   transfer(cx, terminal, row, space) {
@@ -692,7 +690,7 @@ export default class OrcaSide extends View {
     });
   }
 
-  transferRows(t) {
+  transferRows(t, b) {
     const terms = terminals(), ss = spaces();
     const action = (id, label, fn) => div().id(id).px(4).py(2).rounded(4).cursor_pointer()
       .text_color(t.accent).hover(s => s.bg(t.hover)).on_click((_e,cx) => { cx.stop_propagation(); fn(cx); }).child(label);
@@ -700,12 +698,14 @@ export default class OrcaSide extends View {
       const pane = agents().some(a => a.address === id);
       run(pane ? "agent.focus" : "terminal.peek", {terminal:id});
     };
-    return this.transfers.map(row => {
+    // A record whose bot is gone still needs a place to be seen.
+    const known = row => this.bots.some(x => x.name === row.source.bot);
+    return this.transfers.filter(row => known(row) ? row.source.bot === b.name : b === this.bots[0]).map(row => {
       const id = row.id, src = row.source, original = terms.find(x => sameSource(x,src));
       const panel = v_flex().id("transfer-" + id).ml(20).mr(6).px(6).py(4).gap(2).rounded(5).bg(t.surface)
         .text_size(SIZE.sub).text_color(t.foreground);
       const head = h_flex().items_center().gap(4).child(div().flex_1().min_w(0).truncate()
-        .tooltip(src.thread || src.terminal + " · PID " + src.pid).child("라피 " + src.terminal + " → " + (row.reason || (row.owner ? "배정됨" : row.phase === "linked" ? "기존 담당" : "분리 준비 중"))));
+        .tooltip(src.thread || src.terminal + " · PID " + src.pid).child(botRef(this.bots, src.bot ?? "") + " " + src.terminal + " → " + (row.reason || (row.owner ? "배정됨" : row.phase === "linked" ? "기존 담당" : "분리 준비 중"))));
       if (original) head.child(action("origin-" + id,"원본",() => {
         if (terminals().some(x => sameSource(x,src))) jump(src.terminal);
       }));
@@ -762,7 +762,7 @@ export default class OrcaSide extends View {
       .child(div().flex_none().text_color(t.muted).child(s.worker ? "워커" : "세션"))
       .child(div().flex_1().min_w(0).truncate().child(shared("xforce.displayNames")?.[s.id] || s.name))
       .child(div().flex_none().text_color(t.muted).child(word))
-      .when(b.name === "rapi" && !s.worker && this.cfg.hb_bin && s.id !== this.term(b.splitHome || b.chats?.home?.terminal) && (!b.sessionOnly || !!b.splitHome),
+      .when(b.agent === "codex" && !s.worker && this.cfg.hb_bin && s.id !== this.term(b.splitHome || b.chats?.home?.terminal) && (!b.sessionOnly || !!b.splitHome),
         el => el.child(div().id("split-" + s.id).px(4).rounded(4).text_color(t.accent).hover(x => x.bg(t.selected))
           .tooltip("기존 담당을 찾거나 독립 작업자에게 넘기기")
           .on_mouse_down("left",(_e,cx) => cx.stop_propagation())
@@ -985,10 +985,15 @@ export default class OrcaSide extends View {
     const live = agents();
     const rows = botRows(this.bots, live, terminals(), this.workerRegistry, id => this.term(id), this.needs, this.autos, this.cfg.home, this.tasks, this.jobUpdates);
     this.rowsCache = rows;
-    const rapi = this.bots.find(b => b.name === "rapi");
-    const homeTerminal = rapi?.splitHome || rapi?.chats?.home?.terminal || "";
     if (this.bots.length && shared("xforce.machine") !== (this.cfg.machine ?? "")) setShared("xforce.machine", this.cfg.machine ?? "");
-    if (rapi && shared("hb.rapi.home") !== homeTerminal) setShared("hb.rapi.home",homeTerminal);
+    for (const b of this.bots) {
+      const homeTerminal = b.splitHome || b.chats?.home?.terminal || "";
+      if (shared(`hb.${b.name}.home`) !== homeTerminal) setShared(`hb.${b.name}.home`,homeTerminal);
+    }
+    // Agents shows a bot under its name or its label.
+    const colors = Object.fromEntries(this.bots.filter(b => this.cfg.colors?.[b.name])
+      .flatMap(b => [b.name, botLabel(b)].map(name => [name, this.cfg.colors[b.name]])));
+    if (JSON.stringify(shared("xforce.botColors") ?? {}) !== JSON.stringify(colors)) setShared("xforce.botColors", colors);
     const bots = { blocked: 0, startup: 0, working: 0, done: 0, idle: 0, down: 0, broken: 0, paused: 0 };
     for (const row of rows.values()) bots[row.state]++;
     const gates = this.needs.length;
@@ -1082,7 +1087,7 @@ export default class OrcaSide extends View {
               .tooltip("해당 대화 열기 · /inbox로 목록 확인")
               .on_click((_e,cx) => this.talk(cx,b.name,s.id))
               .child("✉ 수신함 "+s.unread+" · "+(s.title || s.id.slice(0,8)))) : []),
-          ...(b.name === "rapi" ? this.transferRows(t) : []),
+          ...this.transferRows(t, b),
           ...(this.only && i === all.length - 1 && isAutomationBot(b) && this.autos.length ? this.autoLines(t, rows.get(b.name).auto) : []), ...(i === all.length - 1 ? [dropLine(all.length)] : [])]).filter(Boolean))
         .when(this.only === "bots" && this.quick.length > 0, (el) => el.children(this.quickLines(t))))
       .when(Boolean(this.projects) && !this.only, (el) => el.child(this.projects.section(t)))

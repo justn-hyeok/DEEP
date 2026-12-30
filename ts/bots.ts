@@ -71,7 +71,7 @@ export function cmd_bot_list(_a: Args<'cmd_bot_list'>) {
       if (c === 'home') home = info
       chats[c] = {...rec, terminal: info?.address ?? null, status: chat_state(info)}
     }
-    const protect = name === 'rapi' && bot.sessionOnly === true ? (id: string) => { bot.splitHome = id } : undefined
+    const protect = bot.sessionOnly === true ? (id: string) => { bot.splitHome = id } : undefined
     const live = bot.agent === 'codex' ? sessions(name, home, protect) : undefined
     const conversations=independent.filter(s=>s.bot===name).map(s=>({...sessionView(s),
       unread:unreadByChat.get(sessionAddress(s.id))??0}))

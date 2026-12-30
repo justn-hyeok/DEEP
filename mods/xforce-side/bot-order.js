@@ -1,6 +1,5 @@
-// Older profiles predate the explicit flag. A disabled schedule never changes the bot's role.
-export const isAutomationBot = bot => bot.automationBot === true ||
-  (bot.automationBot == null && bot.name === "avistar");
+// A disabled schedule never changes the bot's role.
+export const isAutomationBot = bot => bot.automationBot === true;
 
 export function orderedBots(bots, saved) {
   const order = Array.isArray(saved) ? saved : [];

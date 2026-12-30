@@ -113,7 +113,7 @@ export function render_home(bot: Bot) {
   }
   const text = AGENTS_TEMPLATE.replace('{routing_section}', bot.sessionOnly ? SESSION_ROUTING : LEGACY_ROUTING)
     .replace('{gates_section}', inbox ? GATES_SECTION : '').replace('{orca_section}', from_orca && soul ? FROM_ORCA_SECTION : '')
-  const split = name === 'rapi' && agent === 'codex' ? `
+  const split = agent === 'codex' ? `
 ## Local split transfer
 
 Only in a split, keep one local ticket linked to your terminal (terminal:<id>). Link existing workers first.

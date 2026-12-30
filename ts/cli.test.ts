@@ -613,10 +613,13 @@ test('daemon tick only reconciles a confirmed exit on a current ticket', () => {
 
 test('notice filter uses both the exact criterion and the owner, without hiding ordinary work', () => {
   using f = fixture()
-  f.ts('bot','create','avistar','--agent','codex')
-  const notice = f.ts('task','add','Notice','--owner','avistar','--done-means','알림 확인 완료')
-  f.ts('task','add','Real work','--owner','avistar')
-  f.ts('task','add','Other owner','--owner','user','--done-means','알림 확인 완료')
+  f.ts('bot','create','news','--agent','codex')
+  f.ts('bot','create','other','--agent','codex')
+  const profile = join(f.dir,'bots','news','bot.json')
+  writeFileSync(profile, JSON.stringify({...JSON.parse(readFileSync(profile,'utf8')),automationBot:true}))
+  const notice = f.ts('task','add','Notice','--owner','news','--done-means','알림 확인 완료')
+  f.ts('task','add','Real work','--owner','news')
+  f.ts('task','add','Other owner','--owner','other','--done-means','알림 확인 완료')
   expect(f.ts('task','list','--kind','notice').map((x:any)=>x.id)).toEqual([notice.id])
   expect(f.ts('task','list','--kind','work')).toHaveLength(2)
   expect(f.ts('task','list')).toHaveLength(3)

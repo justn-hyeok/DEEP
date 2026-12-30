@@ -16,8 +16,8 @@ const digest = (value: unknown) => new Bun.CryptoHasher('sha256').update(JSON.st
 const machine = digest(hostname()).slice(0, 16)
 const tasks = () => with_blocks(read_jsonl<Task>(tickets))
 const ticketId = /^k\d{10}-[0-9a-f]{6}$/
-const bot = 'rapi'
-type Source = { machine: string, terminal: string, created: number, pid: number, rootPid: number, thread: string | null }
+// bot is absent in records written before v0.3.0.
+type Source = { bot?: string, machine: string, terminal: string, created: number, pid: number, rootPid: number, thread: string | null }
 type Target = { name: string, tickets: string[], terminal?: string, created?: number, space?: string, tab?: string }
 type Phase = 'asking' | 'preparing' | 'waiting' | 'choose' | 'linked' | 'launching' | 'claimed' | 'check' | 'cancelled'
 type Transfer = {
@@ -45,22 +45,24 @@ function descendantOf(pid: number) {
 }
 
 function source(terminal: string, preparing = false) {
-  const config = load_bot(bot), home = config.chats?.home
   const t = /^t[a-z0-9]+$/.test(terminal) && hc_get(terminal)
-  const l = t?.labels, fg = t?.foreground, pid = fg?.pid
+  const bot = t ? bot_names().find(name => t.cwd === p(name)) : undefined
+  if (!t || !bot) throw new HbError('봇의 분할 세션을 확인할 수 없습니다')
+  const config = load_bot(bot), home = config.chats?.home
+  const l = t.labels, fg = t.foreground, pid = fg?.pid
   if (!home?.tab || (!config.sessionOnly && !home.terminal) || home.terminal === terminal || !l || t.address !== terminal ||
       l['herdr.tab'] !== home.tab || l['hb.worker'] || (l['hb.bot'] && l['hb.bot'] !== bot) ||
-      t.cwd !== p(bot) || t.status?.app !== 'codex' || basename(fg?.argv?.[0] || '') !== 'codex' ||
+      config.agent !== 'codex' || t.status?.app !== 'codex' || basename(fg?.argv?.[0] || '') !== 'codex' ||
       !Number.isSafeInteger(pid) || pid <= 1 || !Number.isSafeInteger(t.created_ms) || !Number.isSafeInteger(t.turn) ||
       Object.values(read_json<Workers>(registry, {})).some(w => address(w) === terminal))
-    throw new HbError('라피 분할 세션을 확인할 수 없습니다')
+    throw new HbError(`${bot}: 분할 세션을 확인할 수 없습니다`)
   if (config.sessionOnly === true) {
     let main: string | undefined
     const verified = sessionReader()(bot,t,id => { main = id })
     if (!main || main === terminal || !verified.some(s => s.terminal === terminal))
-      throw new HbError('라피 메인 또는 검증되지 않은 세션은 분리할 수 없습니다')
+      throw new HbError(`${bot}: 메인 또는 검증되지 않은 세션은 분리할 수 없습니다`)
   }
-  const s: Source = {machine,terminal,created:t.created_ms,pid,rootPid:t.pid ?? pid,thread:null}
+  const s: Source = {bot,machine,terminal,created:t.created_ms,pid,rootPid:t.pid ?? pid,thread:null}
   const state = term_status(t)
   const saved = journal().bindings?.[binding(s)]
   const resumed = fg.argv[1] === 'resume' && uuid.test(fg.argv[2]) ? fg.argv[2] : null
@@ -86,17 +88,19 @@ function eligible(t: Ticket, s: Source): t is Ticket & {project:string; done_mea
   const scope = [t.title,t.done_means]
   if (!scope.every(line => typeof line === 'string' && line.trim() && line.length <= 200 &&
       !/[\r\n]|[A-Za-z0-9_+/-]{32}|password|secret|bearer|api[ _-]?key|token|비밀번호|승인|approval/i.test(line))) return false
-  return t.owner === bot && t.status === 'doing' && !t.needs_you && !!t.project && !!t.done_means &&
+  return !!s.bot && t.owner === s.bot && t.status === 'doing' && !t.needs_you && !!t.project && !!t.done_means &&
     t.links.includes('terminal:' + s.terminal) &&
     !t.links.some((l: string) => /^(worker|split):/.test(l) || (l.startsWith('terminal:') && l !== 'terminal:' + s.terminal))
 }
 
 // The source records its last working turn. No prompt, transcript, approval or ticket text enters the journal.
 export function cmd_split_ready(a: Args<'cmd_split_ready'>) {
-  const terminal = workerController(bot) || process.env.HC_TERMINAL_ID
-  if ((process.env.HB_BOT && process.env.HB_BOT !== bot) || !terminal || !ticketId.test(a.ticket)) throw new HbError('라피 원본에서만 인계 가능')
+  const caller = process.env.HB_BOT, names = bot_names().filter(name => !caller || name === caller)
+  const terminal = names.map(workerController).find(Boolean) || process.env.HC_TERMINAL_ID
+  if (!names.length || !terminal || !ticketId.test(a.ticket)) throw new HbError('봇의 원본 세션에서만 인계 가능')
   return serialize(() => {
     const {identity: s, turn, state} = source(terminal,true)
+    if (caller && s.bot !== caller) throw new HbError('봇의 원본 세션에서만 인계 가능')
     const task = tasks().find(t => t.id === a.ticket)
     if (!s.thread || s.thread !== process.env.CODEX_THREAD_ID || state !== 'working' || !task || !eligible(task, s))
       throw new HbError('작업 중인 원본과 연결된 로컬 티켓, 프로젝트와 완료 기준이 필요합니다')
@@ -125,7 +129,7 @@ export function cmd_split_ready(a: Args<'cmd_split_ready'>) {
 function snapshot(s: Source, all: Ticket[], workers: Workers) {
   const active = all.filter(t => t.status !== 'done' && ticketId.test(t.id))
   const direct = active.filter(t => t.links.includes('terminal:' + s.terminal))
-  const names = new Set(Object.keys(workers).filter(n => workers[n].bot === bot && workers[n].controller === s.terminal &&
+  const names = new Set(Object.keys(workers).filter(n => workers[n].bot === s.bot && workers[n].controller === s.terminal &&
     (!workers[n].split || active.some(t => t.links.includes('worker:' + n)) || !workers[n].accepted)))
   for (const t of direct) {
     for (const link of t.links) if (link.startsWith('worker:')) names.add(link.slice(7))
@@ -140,7 +144,7 @@ function snapshot(s: Source, all: Ticket[], workers: Workers) {
     const ids = active.filter(t => t.links.includes('worker:' + name) || t.owner === name ||
       (w?.terminal && t.links.includes('terminal:' + address(w)))).map(t => t.id)
     const target: Target = {name, tickets: ids}
-    if (ids.length && w?.bot === bot && (!w.source || key(w.source,[]) === key(s,[])) && w.terminal && (!w.controller || w.controller === s.terminal)) {
+    if (ids.length && w && w.bot === s.bot && (!w.source || key(w.source,[]) === key(s,[])) && w.terminal && (!w.controller || w.controller === s.terminal)) {
       const terminal = address(w), info = hc_get(terminal)
       if (info?.address === terminal && info.labels?.['hb.worker'] === name && Number.isSafeInteger(info.created_ms) &&
           (!info.labels['hb.controller'] || controlledBy(info.labels['hb.controller'], s.terminal)) &&
@@ -241,12 +245,12 @@ export function cmd_split_request(a: Args<'cmd_split_request'>) {
       if (!screen) return save(r,'cancelled','원본 입력 확인 필요')
       r.revision = revision(task)
       // Persist before the one local readiness request. Never retry a lost delivery receipt.
-      save(r,'asking','라피 인계 확인 대기')
+      save(r,'asking','원본 인계 확인 대기')
       if (prompt(s,r.turn) !== screen) return save(r,'cancelled','원본 입력 변경')
       const text = '분리 준비 요청 ' + task.id + '. 실행이나 승인 요청이 아닙니다. 기존 담당·도구·외부 대기·미커밋 변경이 없고 ' +
         '티켓 제목과 완료 기준이 비밀·승인 없는 로컬 작업일 때만 마지막 동작으로 ' + HB_CMD + ' split ready ' + task.id +
         ' 실행 후 그 작업을 멈추세요. 불명확하면 실행하지 마세요.'
-      hc(['send',s.terminal,text],true,false,bot)
+      hc(['send',s.terminal,text],true,false,s.bot)
       return r
     }
     if (ready.turn !== current.turn || ready.revision !== revision(task)) return save(r, 'cancelled', '입력 또는 티켓 변경')
@@ -265,7 +269,7 @@ export function cmd_split_request(a: Args<'cmd_split_request'>) {
       const name = 'split-' + id.slice(0, 18), space = a.space || options[0], tab = 'tb' + id
       const worktree = p('_workers', name, 'tree')
       if (workers[name] || bot_names().includes(name) || existsSync(worktree) ||
-          Object.values(workers).filter(w => w.bot === bot && (!w.terminal || hc_get(w.terminal))).length >= max_workers())
+          Object.values(workers).filter(w => w.bot === s.bot && (!w.terminal || hc_get(w.terminal))).length >= max_workers())
         return save(r, 'check', '작업자 중복 또는 한도 확인')
       Object.assign(r, {repo, ...ready})
       r.targets = [{name, space, tab, tickets: ids}]
@@ -274,7 +278,7 @@ export function cmd_split_request(a: Args<'cmd_split_request'>) {
       git(repo, ['-c','core.hooksPath=/dev/null','worktree','add','-b',name,worktree,ready.base])
       edit_json(registry, {}, (ws:Workers) => {
         if (ws[name]) throw new HbError('작업자 중복')
-        ws[name] = {split:id, source:s, ticket:task.id, terminal:null, controller:s.terminal, bot, repo, space, tab, worktree,
+        ws[name] = {split:id, source:s, ticket:task.id, terminal:null, controller:s.terminal, bot:s.bot!, repo, space, tab, worktree,
           branch:name, base:ready.base, on:null, ts:r.ts}
       })
       save(r, 'launching')
@@ -318,7 +322,7 @@ export function cmd_split_accept(a: Args<'cmd_split_accept'>) {
       }
       if (!r.base || clean(process.cwd()) !== r.base || clean(r.repo!) !== r.base ||
           git(process.cwd(), ['branch','--show-current']).trim() !== name) throw new HbError('저장소 변경')
-      const competing = Object.values(ws).some(w => !w.split && w.bot === bot && w.controller === r.source.terminal)
+      const competing = Object.values(ws).some(w => !w.split && w.bot === r.source.bot && w.controller === r.source.terminal)
       if (competing || !r.screen || prompt(r.source,r.turn) !== r.screen) throw new HbError('원본 입력 변경')
       let found = false
       update_jsonl<Task>(tickets, task => {
@@ -370,7 +374,7 @@ export function cmd_split_brief(a: Args<'cmd_split_brief'>) {
 
 export function cmd_split_list() {
   const all = tasks()
-  const j = journal()
+  const j = journal(), workers = read_json<Workers>(registry, {})
   const pending = (r: Transfer) => r.source.machine === machine &&
     (['asking','waiting','choose','preparing'].includes(r.phase) || (r.phase === 'launching' && !r.targets[0].terminal))
   if (Object.values(j.rows).some(pending)) {
@@ -399,7 +403,8 @@ export function cmd_split_list() {
   const rows = Object.values(j.rows).filter(r => r.source.machine === machine).reverse().map(r => {
     const status = Object.fromEntries(r.tickets.map(id => [id,all.find(t => t.id === id)?.status ?? 'unknown']))
     say(r.source.terminal, r.phase, r.targets.map(t => t.terminal || t.name).join(','), r.tickets.join(','))
-    return {...r,status}
+    const owner = r.source.bot ?? workers[r.targets[0]?.name]?.bot ?? all.find(t => t.id === r.tickets[0])?.owner
+    return {...r,source:{...r.source,bot:owner},status}
   })
   return rows
 }
