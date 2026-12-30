@@ -9,7 +9,10 @@ export function workerForest(terminals, listed = new Map()) {
     const controller = t.labels?.["hb.controller"];
     if (!t.labels?.["hb.worker"] || !controller) return null;
     // hb.controller is local to the launching core, not the remote worker.
-    return t.address.includes("/") && !controller.includes("/") ? null : controller;
+    if (!controller.includes("/")) return t.address.includes("/") ? null : controller;
+    // "office/t1" means the same terminal on every Mac; a machine we do not list is this one.
+    const [host, id] = controller.split("/");
+    return [...live.keys()].some(k => k.startsWith(host + "/")) ? controller : id;
   };
   for (const t of live.values()) {
     if (!isAgent(t)) continue;

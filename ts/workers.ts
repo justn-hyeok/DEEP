@@ -14,7 +14,7 @@ export { worker_info, worker_stopped } from './worker-status'
 export { worker_argv } from './engines'
 import { body_text, caller, check_sender } from './message-input'
 import { type Task, assignment, checkAssignment } from './tasks'
-import { nameWorkerTab, placement, workerController } from './worker-space'
+import { controllerLabel, nameWorkerTab, placement, workerController } from './worker-space'
 
 function is_dir(path: string) {
   return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false
@@ -200,7 +200,7 @@ export function cmd_worker_start(a: Args<'cmd_worker_start'>) {
         const args = ['run', '--bg', '--no-parent', '--outlive-parent', '--name', name, '--cwd', wt,
           '--label', `hb.worker=${name}`, ...labels,
           ...(record.runId ? ['--label', `deep.run=${record.runId}`] : []),
-          ...(controller ? ['--label', `hb.controller=${controller}`] : []),
+          ...(controller ? ['--label', `hb.controller=${controllerLabel(controller)}`] : []),
           ...(on ? ['--on', on] : []), ...(quiet ? ['--no-notify'] : []),
           '--', 'env', `HB_HOME=${HOME}`, `HB_BOT=${name}`, ...(record.runId ? [`HB_WORKER_RUN=${record.runId}`] : []), ...argv]
         if (agent === 'claude' && !on) trust_folder(wt)

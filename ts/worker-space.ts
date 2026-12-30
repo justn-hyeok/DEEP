@@ -2,7 +2,7 @@ import type { Space } from './records'
 import type { Worker } from './records'
 import { realpathSync } from 'node:fs'
 import { basename, normalize } from 'node:path'
-import { BOTS_SPACE, p } from './core'
+import { BOTS_SPACE, p, read_json } from './core'
 import { session } from './codex-session'
 import { agent_gone, hc_get, hc_json, herdr_app } from './terminal'
 
@@ -30,6 +30,16 @@ export function workerController(bot: string): string | undefined {
     })
     if (matches.length === 1) return matches[0]
   } catch { /* No verified controller: leave selection to the repo. */ }
+}
+
+// Other Macs see this terminal as machine/tN. _config.json "machine" is the name they use for this one.
+export function controllerLabel(terminal: string): string {
+  const machine = read_json(p('_config.json'), {})?.machine
+  return typeof machine === 'string' && /^[a-z0-9][\w.-]*$/i.test(machine) ? `${machine}/${terminal}` : terminal
+}
+
+export function controlledBy(label: string | undefined, terminal: string): boolean {
+  return label === terminal || label === controllerLabel(terminal)
 }
 
 export function spaces(): Space[] | null {

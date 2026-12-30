@@ -9,7 +9,7 @@ import { type Task, with_blocks } from './tasks'
 import { git, max_workers } from './workers'
 import { sessionReader } from './bot-sessions'
 import { session } from './codex-session'
-import { spaces, workerController } from './worker-space'
+import { controlledBy, controllerLabel, spaces, workerController } from './worker-space'
 
 const registry = p('_workers.json'), ledger = p('_splits.json'), tickets = p('_tasks.jsonl')
 const digest = (value: unknown) => new Bun.CryptoHasher('sha256').update(JSON.stringify(value)).digest('hex')
@@ -143,7 +143,7 @@ function snapshot(s: Source, all: Ticket[], workers: Workers) {
     if (ids.length && w?.bot === bot && (!w.source || key(w.source,[]) === key(s,[])) && w.terminal && (!w.controller || w.controller === s.terminal)) {
       const terminal = address(w), info = hc_get(terminal)
       if (info?.address === terminal && info.labels?.['hb.worker'] === name && Number.isSafeInteger(info.created_ms) &&
-          (!info.labels['hb.controller'] || info.labels['hb.controller'] === s.terminal) &&
+          (!info.labels['hb.controller'] || controlledBy(info.labels['hb.controller'], s.terminal)) &&
           (!w.space || info.labels['herdr.space'] === w.space.split('/').pop()))
         Object.assign(target, {terminal, created: info.created_ms, space: w.space, tab: w.tab})
     }
@@ -181,7 +181,7 @@ function recover(r: Transfer, workers: Workers) {
   if (matches?.length !== 1 || !/^t[a-z0-9]+$/.test(matches[0].address)) return false
   const t = hc_get(matches[0].address), l = t?.labels
   if (!t || t.address !== matches[0].address || !Number.isSafeInteger(t.created_ms) ||
-      l?.['hb.split'] !== r.id || l['hb.worker'] !== target.name || l['hb.controller'] !== r.source.terminal ||
+      l?.['hb.split'] !== r.id || l['hb.worker'] !== target.name || !controlledBy(l['hb.controller'], r.source.terminal) ||
       l['herdr.space'] !== target.space || l['herdr.tab'] !== target.tab || t.cwd !== w.worktree ||
       (target.terminal && (target.terminal !== t.address || target.created !== t.created_ms))) return false
   Object.assign(target, {terminal: t.address, created: t.created_ms})
@@ -279,7 +279,7 @@ export function cmd_split_request(a: Args<'cmd_split_request'>) {
       })
       save(r, 'launching')
       hc_json('run','--bg','--no-parent','--no-notify','--outlive-parent','--name',name,'--cwd',worktree,
-        '--label','hb.worker=' + name,'--label','hb.split=' + id,'--label','hb.controller=' + s.terminal,
+        '--label','hb.worker=' + name,'--label','hb.split=' + id,'--label','hb.controller=' + controllerLabel(s.terminal),
         '--label','herdr.space=' + space,'--label','herdr.tab=' + tab,
         '--','env','HB_HOME=' + HOME,'HB_BOT=' + name,HB_PATH,'split','accept',id)
     } catch {

@@ -288,6 +288,7 @@ deep worker-stop fix-login  # 워크트리와 브랜치 유지
 - 봇 밖(그냥 셸)에서 띄우면 사용자 대화 봇(inbox 봇)이 부른 봇이 된다. inbox 봇이 없거나 여럿이면 `--from <봇>`을 달라고 한다.
 - 워크트리 폴더 `.claude/worktrees/`는 레포의 `.git/info/exclude`에 넣어 메인 체크아웃 `git status`에 안 보이게 한다.
 - 한 봇이 동시에 띄울 수 있는 워커는 2개다. 바꾸려면 `$HB_HOME/_config.json`에 `{"max_workers_per_bot": 3}`.
+- 여러 맥을 `hc machine`으로 이어 쓰면 다른 맥이 이 맥을 부르는 이름을 `$HB_HOME/_config.json`에 `{"machine": "office"}`처럼 적는다. 그래야 다른 맥의 Agents에서도 워커가 맡긴 대화 아래에 보인다.
 - 한도는 봇마다 따로다(전체 합계 한도는 없다). 워커는 워커를 띄울 수 없다. 동시에 여러 번 띄워도 한도는 지켜진다.
 - 이름이 같은 워커 기록이 다른 레포에 남아 있으면 거절한다. 먼저 `worker-stop <이름> --remove-worktree`.
 - 터미널이 못 떴으면(hc run 실패) 워크트리와 기록은 남는다(`worker-list`에 `gone`, terminal은 null). 같은 이름으로 다시 띄우거나 `worker-stop --remove-worktree`로 지운다.
