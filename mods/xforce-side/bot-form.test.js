@@ -7,7 +7,7 @@ const bot={name:"biseo",displayName:"비서",agent:"claude",model:"opus",effort:
 test("a new bot needs only a name; everything else is sent when filled in",()=>{
   expect(botRequest(null,form(),"/me")).toEqual({args:["bot","create","비서","--agent=claude"],photo:null});
   expect(botRequest(null,form({label:" 비서 ",role:"-메일 정리",model:"sonnet",workdir:"~/Dev/a",photo:"~/b.PNG"}),"/me")).toEqual({
-    args:["bot","create","비서","--role=-메일 정리","--agent=claude","--model=sonnet","--workdir=/me/Dev/a"],photo:"/me/b.PNG"});
+    args:["bot","create","비서","--role=-메일 정리","--agent=claude","--model=sonnet","--workdir=~/Dev/a"],photo:"/me/b.PNG"});
   for(const bad of [{label:" "},{label:"--force"},{photo:"a.png"},{photo:"/a.jpg"}])
     expect(()=>botRequest(null,form(bad),"/me")).toThrow();
 });
