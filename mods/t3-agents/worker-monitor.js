@@ -6,6 +6,7 @@ import { run, shared, setShared } from "herdr";
 import { workBadge, workText } from "./work.js";
 import { kidStatus } from "./tree.js";
 import { workerForest, workerTime } from "./worker-tree.js";
+import { readLocal } from "./store.js";
 
 // Shared bot labels and worker registry IDs refer to the same owners.
 const slots = new Map([["라피",0],["rapi",0],["슈엔",1],["syuen",1],["마리안",2],["marian",2],["아비스타",3],["avistar",3]]);
@@ -78,7 +79,7 @@ export function monitorEntries(view,t,data) {
     if (!owner.has(a.address) && label) owner.set(a.address,label);
   }
   const jobs = new Map((shared("xforce.spaceJobs") ?? []).map(j => [j.id,j]));
-  const entries = [], folded = view.workerFolds ??= new Set(["shells","saved"]);
+  const entries = [], folded = view.workerFolds ??= new Set(readLocal("workerFolds",["shells","saved"]));
   const state = k => jobs.get(k.address)?.state === "paused" ? "paused" : kidStatus(k,listed);
   const filter = view.projects ? view.filter : "all";
   const all = !filter || filter==="all";
@@ -109,10 +110,10 @@ export function monitorEntries(view,t,data) {
   if(view.focusedWorker!==data.shown) {
     view.focusedWorker=data.shown;
     if(data.shown) {
-      folded.delete("wm");
       const reveal=(n,parent)=>{
         if(!n.selected) return;
-        folded.delete("wm-"+n.term.address);
+        // Open a fold only to show a focused child. Focusing the parent itself keeps it as the person left it.
+        if(n.kids.some(child=>child.selected)) folded.delete("wm-"+n.term.address);
         if(all && !n.n && state(n.term)==="done")
           folded.add(parent ? "done-"+parent.term.address : "recent");
         n.kids.forEach(child=>reveal(child,n));
@@ -128,6 +129,8 @@ export function monitorEntries(view,t,data) {
   const add=(key,h,el)=>entries.push({key,h:h+1,el});
   const fold=key=>(_e,cx)=>{
     if(folded.has(key)) folded.delete(key); else folded.add(key);
+    // Without this, reloading the mod or the app opened every fold.
+    localStorage.setItem("workerFolds",JSON.stringify([...folded]));
     cx.notify();
   };
   const line=(key,h)=>h_flex().id(key).h(h).flex_none().items_center().gap(6).px(7).rounded(6)

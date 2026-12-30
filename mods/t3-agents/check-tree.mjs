@@ -18,6 +18,9 @@ assert.equal(live[0].kids.length,5);
 console.log("tree checks passed");
 // Exercise the entries with the host's UI imports replaced by inert data helpers.
 import {readFileSync} from "node:fs";
+import {readLocal} from "./store.js";
+const stored=new Map();
+Object.assign(globalThis,{readLocal,localStorage:{getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)}});
 const helpers=readFileSync(new URL("./session-title.js",import.meta.url),"utf8").replaceAll("export function","function");
 const body=helpers+"\n"+readFileSync(new URL("./worker-monitor.js",import.meta.url),"utf8")
   .replace(/^import .*;$/gm,"").replace("export function","function");
@@ -144,4 +147,10 @@ assert.deepEqual(focusRows("finished"),["wm","wm-first","wm-work","done-first","
 const expanded=focusRows("old");
 assert.deepEqual(expanded.slice(-2),["recent","wm-old"]);
 assert.deepEqual(focusRows("second"),expanded);
+focusView.workerFolds.add("wm-first");
+assert(!focusRows("first").includes("wm-work"));
+assert(focusRows("work").includes("wm-work"));
+stored.set("workerFolds",JSON.stringify(["wm-first"]));
+assert(!monitor({}, {}, {all:[t("first"),t("work","first",{status:"working"})],listed:new Map()}).some(r=>r.key==="wm-work"));
+stored.clear();
 console.log("Focus preserves row order and completion groups");
